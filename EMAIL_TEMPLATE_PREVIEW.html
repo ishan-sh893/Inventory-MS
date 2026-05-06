@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Reset Verification Code - Email Template Preview</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      max-width: 600px;
+      margin: 20px auto;
+      background-color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #ffffff;
+      padding: 30px;
+      text-align: center;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+    }
+    .logo {
+      display: inline-block;
+      background-color: rgba(255, 255, 255, 0.2);
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .content {
+      padding: 40px 30px;
+    }
+    .greeting {
+      font-size: 16px;
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .code-section {
+      background-color: #f9f9f9;
+      border: 2px solid #667eea;
+      border-radius: 8px;
+      padding: 25px;
+      text-align: center;
+      margin: 30px 0;
+    }
+    .code-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+    .code {
+      font-size: 36px;
+      font-weight: bold;
+      color: #667eea;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 8px;
+      margin: 0;
+      padding: 10px 0;
+    }
+    .expiry-notice {
+      font-size: 13px;
+      color: #e74c3c;
+      margin-top: 15px;
+      font-weight: 500;
+    }
+    .info-box {
+      background-color: #e8f4f8;
+      border-left: 4px solid #3498db;
+      padding: 15px;
+      margin: 25px 0;
+      border-radius: 4px;
+    }
+    .info-box p {
+      margin: 8px 0;
+      font-size: 14px;
+      color: #2c3e50;
+    }
+    .warning-box {
+      background-color: #fef5e7;
+      border-left: 4px solid #f39c12;
+      padding: 15px;
+      margin: 25px 0;
+      border-radius: 4px;
+    }
+    .warning-box p {
+      margin: 8px 0;
+      font-size: 14px;
+      color: #7d6608;
+    }
+    .instructions {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #555;
+      margin: 25px 0;
+    }
+    .instructions ol {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+    .instructions li {
+      margin: 8px 0;
+    }
+    .footer {
+      background-color: #f5f5f5;
+      padding: 20px 30px;
+      text-align: center;
+      border-top: 1px solid #e0e0e0;
+      font-size: 12px;
+      color: #999;
+    }
+    .footer a {
+      color: #667eea;
+      text-decoration: none;
+    }
+    .footer a:hover {
+      text-decoration: underline;
+    }
+    .divider {
+      height: 1px;
+      background-color: #e0e0e0;
+      margin: 25px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">🔐 Inventory MS</div>
+      <h1>Password Reset Request</h1>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <p class="greeting">Hello,</p>
+
+      <p>We received a request to reset your password for your Inventory Management System account. To proceed with the password reset, please use the verification code below:</p>
+
+      <!-- Verification Code Section -->
+      <div class="code-section">
+        <div class="code-label">Your Verification Code</div>
+        <p class="code">123456</p>
+        <div class="expiry-notice">⏱️ This code expires in 10 minutes</div>
+      </div>
+
+      <!-- Instructions -->
+      <div class="instructions">
+        <strong>How to use this code:</strong>
+        <ol>
+          <li>Go to the password reset screen in your Inventory MS account</li>
+          <li>Enter your email address</li>
+          <li>Paste the 6-digit verification code above</li>
+          <li>Enter your new password and confirm it</li>
+          <li>Click "Set New Password" to complete the reset</li>
+        </ol>
+      </div>
+
+      <!-- Information Box -->
+      <div class="info-box">
+        <p><strong>💡 Tip:</strong> Keep this code private. Never share it with anyone.</p>
+      </div>
+
+      <!-- Warning Box -->
+      <div class="warning-box">
+        <p><strong>⚠️ Didn't request this?</strong> If you didn't request a password reset, please ignore this email or contact our support team immediately. Your account remains secure.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <p style="font-size: 13px; color: #999; margin-top: 30px;">
+        This is an automated message. Please do not reply to this email.
+      </p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <p>© 2024 Inventory Management System. All rights reserved.</p>
+      <p>
+        <a href="#">Privacy Policy</a> | 
+        <a href="#">Terms of Service</a> | 
+        <a href="#">Contact Support</a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>

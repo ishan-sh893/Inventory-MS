@@ -1,25 +1,51 @@
 import { useState } from 'react';
-import { useEffect, useRef } from 'react';
-import { Lock, Eye, EyeOff, ArrowLeft, KeyRound, Loader2 } from 'lucide-react';
-import { resetPassword } from '../lib/api';
+import { Lock, Eye, EyeOff, ArrowLeft, KeyRound, Loader2, Mail, CheckCircle2 } from 'lucide-react';
+import { resetPasswordWithCode, verifyResetCode } from '../lib/api';
 
 interface ResetPasswordProps {
   onSwitchToLogin: () => void;
-  initialCode?: string;
 }
 
-export function ResetPassword({ onSwitchToLogin, initialCode }: ResetPasswordProps) {
+export function ResetPassword({ onSwitchToLogin }: ResetPasswordProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const [code, setCode] = useState(initialCode || '');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
-  const codeInputRef = useRef<HTMLInputElement | null>(null);
+  const [isVerified, setIsVerified] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!email) {
+      setError('Please enter your email address');
+      return;
+    }
+
+    const trimmedCode = code?.toString().trim();
+    if (!trimmedCode || !/^\d{6}$/.test(trimmedCode)) {
+      setError('Please enter the 6-digit verification code sent to your email');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await verifyResetCode({ email, code: trimmedCode });
+      setIsVerified(true);
+    } catch (err: any) {
+      console.error('Verify code error:', err);
+      setError(err.message || 'Invalid or expired verification code');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccess(false);
@@ -34,46 +60,19 @@ export function ResetPassword({ onSwitchToLogin, initialCode }: ResetPasswordPro
       return;
     }
 
-    // Trim code and expect a 6-digit numeric verification code
     const trimmedCode = code?.toString().trim();
-    if (!trimmedCode || !/^\d{6}$/.test(trimmedCode)) {
-      setError('Please enter the 6-digit verification code sent to your email');
-      return;
-    }
 
     setLoading(true);
     try {
-      console.log('Submitting reset password request', { code: trimmedCode, newPasswordLength: newPassword.length });
-      const response = await resetPassword({ code: trimmedCode, newPassword });
-      console.log('Reset password response:', response);
+      await resetPasswordWithCode({ email, code: trimmedCode, newPassword });
       setSuccess(true);
     } catch (err: any) {
       console.error('Reset password error:', err);
-      setError(err.message || 'Failed to reset password. Please check your token and try again.');
+      setError(err.message || 'Failed to reset password. Please try again.');
     } finally {
       setLoading(false);
     }
   };
-
-  // If a token is present in the URL query string (e.g. ?token=...), pre-fill it
-  useEffect(() => {
-    if (!initialCode) {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const q = params.get('code') || params.get('token') || params.get('t');
-        if (q) setCode(q.trim());
-      } catch (e) {
-        // ignore
-      }
-    }
-  }, [initialCode]);
-
-  useEffect(() => {
-    if (initialCode && codeInputRef.current) {
-      codeInputRef.current.focus();
-      codeInputRef.current.select();
-    }
-  }, [initialCode]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center p-4 relative overflow-hidden">
@@ -99,7 +98,11 @@ export function ResetPassword({ onSwitchToLogin, initialCode }: ResetPasswordPro
             <span className="text-2xl font-bold text-gray-800">Inventory MS</span>
           </div>
           <h1 className="text-xl font-bold text-gray-900 mb-2">Create New Password</h1>
-          <p className="text-gray-600 text-sm">Enter the 6-digit verification code from your email and choose a new password</p>
+          <p className="text-gray-600 text-sm">
+            {isVerified 
+              ? "Code verified successfully! You can now create your new password." 
+              : "Enter the 6-digit verification code from your email to proceed"}
+          </p>
         </div>
 
         {error && <div className="mb-6 p-3 bg-red-50 text-red-600 rounded-lg text-sm font-medium text-center border border-red-100">{error}</div>}
@@ -121,80 +124,113 @@ export function ResetPassword({ onSwitchToLogin, initialCode }: ResetPasswordPro
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={isVerified ? handleResetPassword : handleVerifyCode} className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="your-email@example.com"
+                  required
+                  disabled={isVerified}
+                  aria-label="Email address"
+                  className="w-full pl-10 pr-3 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800 disabled:bg-gray-50 disabled:text-gray-500"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Verification Code</label>
               <div className="relative">
                 <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                 <input
-                  ref={codeInputRef}
                   type="text"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="Enter 6-digit code"
                   required
+                  disabled={isVerified}
                   aria-label="Verification code"
-                  className="w-full pl-10 pr-3 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800 font-mono text-sm"
+                  className="w-full pl-10 pr-10 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800 font-mono text-sm disabled:bg-gray-50 disabled:text-gray-500"
                 />
+                {isVerified && (
+                  <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-green-500" />
+                )}
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new password"
-                  required
-                  aria-label="New password"
-                  className="w-full pl-10 pr-10 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800"
-                />
+            {isVerified ? (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Enter new password"
+                      required
+                      aria-label="New password"
+                      className="w-full pl-10 pr-10 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Verify new password"
+                      required
+                      aria-label="Confirm password"
+                      className="w-full pl-10 pr-10 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+
                 <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  type="submit"
+                  disabled={loading || !newPassword || !confirmPassword}
+                  className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                  aria-label="Set new password"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Set New Password'}
                 </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Verify new password"
-                  required
-                  aria-label="Confirm password"
-                  className="w-full pl-10 pr-10 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || !code || !newPassword || !confirmPassword}
-              className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-              aria-label="Set new password"
-            >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Set New Password'}
-            </button>
+              </>
+            ) : (
+              <button
+                type="submit"
+                disabled={loading || !email || !code}
+                className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-semibold transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                aria-label="Verify code"
+              >
+                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verify Code'}
+              </button>
+            )}
           </form>
         )}
       </div>

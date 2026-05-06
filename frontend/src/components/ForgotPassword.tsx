@@ -1,27 +1,17 @@
 import { useState } from 'react';
-import { Mail, ArrowLeft, Loader2, Copy, Check } from 'lucide-react';
-import { forgotPassword } from '../lib/api';
+import { Mail, ArrowLeft, Loader2 } from 'lucide-react';
+import { requestPasswordReset } from '../lib/api';
 
 interface ForgotPasswordProps {
   onSwitchToLogin: () => void;
-  onSwitchToResetPassword: (token?: string) => void;
+  onSwitchToResetPassword: () => void;
 }
 
 export function ForgotPassword({ onSwitchToLogin, onSwitchToResetPassword }: ForgotPasswordProps) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [testCode, setTestCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const copyToClipboard = () => {
-    if (testCode) {
-      navigator.clipboard.writeText(testCode);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,16 +20,17 @@ export function ForgotPassword({ onSwitchToLogin, onSwitchToResetPassword }: For
     setSuccess(false);
     
     try {
-      const response = await forgotPassword({ email });
-      setSuccess(true);
-      // For testing purposes without SMTP, the backend reveals the token in the response:
-      if (response.testCode) {
-        setTestCode(response.testCode);
-        // Auto-navigate to the reset screen when running locally with test code
-        setTimeout(() => onSwitchToResetPassword(response.testCode), 800);
+      const response = await requestPasswordReset({ email });
+      if (response.success) {
+        setSuccess(true);
+        // Code is sent via email only - user will receive it and enter it manually
+        // Automatically proceed to verification screen after 2 seconds
+        setTimeout(() => {
+          onSwitchToResetPassword();
+        }, 2000);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to send reset link');
+      setError(err.message || 'Failed to send reset code');
     } finally {
       setLoading(false);
     }
@@ -79,48 +70,28 @@ export function ForgotPassword({ onSwitchToLogin, onSwitchToResetPassword }: For
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Mail className="w-8 h-8 text-green-600" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900">Reset code sent</h3>
+            <h3 className="text-xl font-semibold text-gray-900">Check your email</h3>
             <p className="text-gray-500 text-sm">
-              We sent a 6-digit verification code to <strong>{email}</strong>. Enter that code on the reset screen to continue.
+              We sent a 6-digit verification code to <strong>{email}</strong>. 
+              <br />
+              <br />
+              Check your inbox (and spam folder) and enter the code on the next screen.
             </p>
-
-            {testCode && (
-              <div className="mt-8 p-6 bg-gray-100 border-2 border-gray-300 rounded-2xl text-left shadow-lg">
-                <div className="flex justify-between items-center mb-4">
-                  <p className="text-xs font-bold text-blue-600 uppercase tracking-widest">Developer Preview Token</p>
-                  <button 
-                    onClick={copyToClipboard}
-                    className="p-2 hover:bg-white rounded-md transition-colors text-gray-400 hover:text-blue-600 border border-transparent hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                    title="Copy token"
-                    aria-label={copied ? 'Token copied' : 'Copy test token'}
-                  >
-                    {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-                  </button>
-                </div>
-                <code className="block p-4 bg-white text-gray-800 rounded-xl text-xs break-all shadow-sm font-mono mb-6 border border-gray-200 leading-relaxed">
-                  {testCode}
-                </code>
-                <button
-                  onClick={() => onSwitchToResetPassword(testCode || undefined)}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-bold transition-all shadow-md hover:shadow-lg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                  aria-label="Proceed to reset password screen"
-                >
-                  Proceed to Reset Screen
-                </button>
-              </div>
-            )}
+            <div className="text-xs text-gray-400 mt-4">
+              Redirecting in 2 seconds...
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Your email</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@company.com"
+                  placeholder="your-email@example.com"
                   required
                   aria-label="Email address"
                   className="w-full pl-10 pr-3 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-800"
@@ -130,11 +101,11 @@ export function ForgotPassword({ onSwitchToLogin, onSwitchToResetPassword }: For
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-              aria-label="Send reset link"
+              disabled={loading || !email}
+              className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-semibold transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              aria-label="Send verification code"
             >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Send Reset Link'}
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Send Code'}
             </button>
           </form>
         )}
