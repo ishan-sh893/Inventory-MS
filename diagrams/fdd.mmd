@@ -1,0 +1,52 @@
+%% Feature / Functional Decomposition Diagram (FDD) for project
+%% Saved as diagrams/fdd.mmd
+
+flowchart TB
+  classDef group fill:#f9f,stroke:#333,stroke-width:1px;
+
+  subgraph Backend [Backend Features]
+    direction TB
+    A1[Auth: Login, Register, JWT, Refresh Tokens, Password Reset]
+    A2[Products: List, Detail, Create, Update, Delete, Indexing]
+    A3[Categories: CRUD]
+    A4[Inventory: Stock Adjustments, Backfill, Balances]
+    A5[Sales: Create Sale, Returns, Reports]
+    A6[Purchases: Supplier Purchases, Returns]
+    A7[Suppliers: Supplier Data, Purchases]
+    A8[Orders: Create/Update/Status]
+    A9[Billing: Invoicing, Payments]
+    A10[Chat / Chatbot: Messages, Bot Integration]
+    A11[Dashboard & Reports]
+    A12[Activity Log / Audit]
+    A13[Dev & Maintenance: Seed data, Backfills, Scripts]
+  end
+
+  subgraph Frontend [Frontend Features]
+    direction TB
+    F1[Auth UI: Login/Register/Reset]
+    F2[Product Catalog: Browse, Search, Filters]
+    F3[Product Admin: Create/Edit/Delete]
+    F4[Cart & Checkout / Sales UI]
+    F5[Inventory UI: Adjustments, Views]
+    F6[Supplier & Purchase UI]
+    F7[Dashboard UI: Reports, Charts]
+    F8[Chat UI: User Chat + Chatbot]
+    F9[Dev Tools: Screenshots, E2E Tests]
+  end
+
+  %% Mappings
+  A1 --> F1
+  A2 --> F2
+  A2 --> F3
+  A4 --> F5
+  A5 --> F4
+  A7 --> F6
+  A11 --> F7
+  A10 --> F8
+
+  %% Cross-cutting concerns
+  Security[[Security]] -.-> A1
+  Logging[[Logging / Monitoring]] -.-> A12
+  Scripts[[Scripts & Tests]] -.-> A13
+
+  class Backend,Frontend group

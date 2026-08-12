@@ -1,0 +1,17 @@
+flowchart LR
+  B[Browser]
+  A[Express API]
+  M[MongoDB]
+
+  B -->|HTTP / REST| A
+  A -->|Mongoose ORM| M
+
+  subgraph ClientTier
+    B
+  end
+  subgraph AppTier
+    A
+  end
+  subgraph DataTier
+    M
+  end

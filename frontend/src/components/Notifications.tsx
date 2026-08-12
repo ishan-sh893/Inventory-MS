@@ -97,7 +97,7 @@ export function Notifications() {
                 onClick={() => handleMarkRead(order.id)}
                 className={cn(
                   "relative flex items-start gap-4 p-4 hover:bg-muted/40 transition-colors group",
-                  !isRead ? "bg-blue-50/30 dark:bg-blue-900/10" : ""
+                  !isRead ? "bg-blue-50 dark:bg-blue-900/50 dark:bg-blue-900/10" : ""
                 )}
               >
                 {!isRead && (
@@ -105,7 +105,7 @@ export function Notifications() {
                 )}
                 <div className={cn(
                   "mt-1 p-2.5 rounded-full shrink-0 shadow-sm",
-                  !isRead ? "bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400" : "bg-muted text-muted-foreground border border-border/50 shadow-none"
+                  !isRead ? "bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 dark:bg-blue-900/40 dark:text-blue-400" : "bg-muted text-muted-foreground border border-border/50 shadow-none"
                 )}>
                   <Clock className="size-4" />
                 </div>
@@ -142,7 +142,7 @@ export function Notifications() {
                 onClick={() => handleMarkRead(item.id)}
                 className={cn(
                   "relative flex items-start gap-4 p-4 hover:bg-muted/40 transition-colors group",
-                  !isRead ? (isCritical ? "bg-red-50/30 dark:bg-red-900/10" : "bg-amber-50/30 dark:bg-amber-900/10") : ""
+                  !isRead ? (isCritical ? "bg-red-50 dark:bg-red-900/50 dark:bg-red-900/10" : "bg-amber-50 dark:bg-amber-900/50 dark:bg-amber-900/10") : ""
                 )}
               >
                 {!isRead && (
@@ -154,7 +154,7 @@ export function Notifications() {
                 <div className={cn(
                   "mt-1 p-2.5 rounded-full shrink-0 shadow-sm",
                   !isRead 
-                    ? (isCritical ? "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400" : "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400")
+                    ? (isCritical ? "bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400 dark:bg-red-900/40 dark:text-red-400" : "bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 dark:bg-amber-900/40 dark:text-amber-400")
                     : "bg-muted text-muted-foreground border border-border/50 shadow-none"
                 )}>
                   {isCritical ? <PackageX className="size-4" /> : <AlertTriangle className="size-4" />}

@@ -1,0 +1,20 @@
+sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  participant AC as authController
+  participant BC as bcrypt
+  participant AS as AuthService
+
+  B->>S: POST /login {email, password}
+  S->>AC: authController.login(req)
+  AC->>BC: bcrypt.compare(password, storedHash)
+  BC-->>AC: match (true/false)
+  alt credentials valid
+    AC->>AS: signAccessToken(user)
+    AS-->>AC: accessToken
+    AC->>AS: signRefreshToken(user)
+    AS-->>AC: refreshToken
+    AC-->>B: 200 OK { accessToken, refreshToken }
+  else invalid credentials
+    AC-->>B: 401 Unauthorized
+  end

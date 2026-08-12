@@ -33,14 +33,14 @@ import {
   SelectValue,
 } from './ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { DataTablePagination } from './ui/data-table-pagination';
+import { ProductSelectionModal, SelectedProduct } from './ui/ProductSelectionModal';
 
 const returnReasons = ['Defective', 'Wrong Item', 'Overstock', 'Supplier Error', 'Other'];
 
 function isMongoObjectId(id: unknown): id is string {
   return typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id);
 }
-
-const emptyPurchaseForm = { product: '', supplier: '', quantity: 1, costPrice: 0, invoiceNo: '' };
 
 const PURCHASE_MODAL_CATALOG_LIMIT = 500;
 
@@ -49,7 +49,7 @@ export function Purchases() {
   const { token } = useAuth();
 
   // Purchase Records
-  const { data: purchases, loading: purchasesLoading, search: purchasesSearch, setSearch: setPurchasesSearch, refetch: refetchPurchases } = usePurchases();
+  const { data: purchases, loading: purchasesLoading, search: purchasesSearch, setSearch: setPurchasesSearch, page: purchasesPage, setPage: setPurchasesPage, limit: purchasesLimit, setLimit: setPurchasesLimit, total: purchasesTotal, refetch: refetchPurchases } = usePurchases();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
   const [catalogSuppliers, setCatalogSuppliers] = useState<any[]>([]);
@@ -83,46 +83,51 @@ export function Purchases() {
   ];
 
   // Purchase Returns
-  const { data: returns, loading: returnsLoading, search: returnsSearch, setSearch: setReturnsSearch, refetch: refetchReturns } = usePurchaseReturns();
+  const { data: returns, loading: returnsLoading, search: returnsSearch, setSearch: setReturnsSearch, page: returnsPage, setPage: setReturnsPage, limit: returnsLimit, setLimit: setReturnsLimit, total: returnsTotal, refetch: refetchReturns } = usePurchaseReturns();
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   /** Controlled value for "pick purchase" Select (always a string — avoids Radix uncontrolled→controlled warnings). */
   const [returnPickerValue, setReturnPickerValue] = useState('');
 
   // Form States
-  const [purchaseForm, setPurchaseForm] = useState({ ...emptyPurchaseForm });
+  const [purchaseItems, setPurchaseItems] = useState<SelectedProduct[]>([]);
+  const [supplierId, setSupplierId] = useState('');
+  const [invoiceNo, setInvoiceNo] = useState('');
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [selectedPurchaseForReturn, setSelectedPurchaseForReturn] = useState<any>(null);
   const [returnForm, setReturnForm] = useState({ returnQty: 1, reason: 'Defective', notes: '' });
   const [submitting, setSubmitting] = useState(false);
 
   const handlePurchaseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!purchaseForm.product?.trim() || !purchaseForm.supplier?.trim()) {
-      toast.error('Please select both a product and a supplier.');
+    if (!supplierId) {
+      toast.error('Please select a supplier.');
       return;
     }
-    if (purchaseForm.quantity < 1) {
-      toast.error('Quantity must be at least 1.');
+    if (purchaseItems.length === 0) {
+      toast.error('Please add at least one product.');
       return;
     }
     setSubmitting(true);
     try {
-      const qty = Math.max(1, Math.floor(Number(purchaseForm.quantity)) || 1);
-      const unit = Number(purchaseForm.costPrice);
-      const cost = Number.isFinite(unit) ? unit : 0;
-      await createPurchase({
-        product: purchaseForm.product.trim(),
-        supplier: purchaseForm.supplier.trim(),
-        quantity: qty,
-        costPrice: cost,
-        totalCost: qty * cost,
-        ...(purchaseForm.invoiceNo.trim() ? { invoiceNo: purchaseForm.invoiceNo.trim() } : {}),
-      });
-      toast.success('Purchase recorded!');
+      await Promise.all(purchaseItems.map(item => {
+        const cost = item.product.costPrice || item.product.price;
+        return createPurchase({
+          product: String(item.product._id || item.product.id),
+          supplier: supplierId,
+          quantity: item.quantity,
+          costPrice: cost,
+          totalCost: item.quantity * cost,
+          ...(invoiceNo.trim() ? { invoiceNo: invoiceNo.trim() } : {}),
+        });
+      }));
+      toast.success('Purchases recorded!');
       setIsPurchaseModalOpen(false);
-      setPurchaseForm({ ...emptyPurchaseForm });
+      setPurchaseItems([]);
+      setSupplierId('');
+      setInvoiceNo('');
       refetchPurchases();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(err.message || 'Failed to record purchases');
     } finally {
       setSubmitting(false);
     }
@@ -199,14 +204,14 @@ export function Purchases() {
   return (
     <div className="space-y-8 px-4 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/40 p-4 rounded-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-gray-900/40 p-4 rounded-2xl">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg flex-shrink-0" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
             <Archive className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Purchases</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Manage incoming stock and supplier returns</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">Purchases</h1>
+            <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5">Manage incoming stock and supplier returns</p>
           </div>
         </div>
       </div>
@@ -224,17 +229,19 @@ export function Purchases() {
         <TabsContent value="records" className="space-y-6 pt-6">
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="relative max-w-sm w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400" />
               <input
                 value={purchasesSearch}
                 onChange={e => setPurchasesSearch(e.target.value)}
                 placeholder="Search purchases..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all shadow-sm"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-gray-900 text-sm outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all shadow-sm"
               />
             </div>
             <button
               onClick={() => {
-                setPurchaseForm({ ...emptyPurchaseForm });
+                setPurchaseItems([]);
+                setSupplierId('');
+                setInvoiceNo('');
                 setIsPurchaseModalOpen(true);
               }}
               className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-white text-sm font-semibold shadow-lg transition-all duration-200 hover:opacity-90 hover:scale-105 active:scale-95 flex-shrink-0"
@@ -245,39 +252,39 @@ export function Purchases() {
             </button>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto p-4">
               <table className="w-full min-w-[720px]">
-                <thead className="bg-slate-50/50 border-b border-slate-100">
+                <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800">
                   <tr>
-                    <th className="w-[15%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest">Date</th>
-                    <th className="w-[20%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest">Supplier</th>
-                    <th className="w-[25%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest">Product</th>
-                    <th className="w-[10%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest">Qty</th>
-                    <th className="w-[15%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest">Cost</th>
-                    <th className="w-[15%] px-4 py-4 text-right text-[11px] font-bold text-slate-500 uppercase tracking-widest">Actions</th>
+                    <th className="w-[15%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Date</th>
+                    <th className="w-[20%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Supplier</th>
+                    <th className="w-[25%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Product</th>
+                    <th className="w-[10%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Qty</th>
+                    <th className="w-[15%] px-4 py-4 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Cost</th>
+                    <th className="w-[15%] px-4 py-4 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {purchasesLoading ? (
                       Array.from({ length: 5 }).map((_, i) => (
                         <tr key={i} className="animate-pulse">
-                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 rounded w-1/2"></div></td>
-                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 rounded w-1/4"></div></td>
-                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 rounded w-1/3"></div></td>
-                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 rounded w-12"></div></td>
-                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 rounded w-16"></div></td>
-                          <td className="px-4 py-4 ml-auto"><div className="h-4 bg-slate-100 rounded w-8 ml-auto"></div></td>
+                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-1/2"></div></td>
+                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-1/4"></div></td>
+                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-1/3"></div></td>
+                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-12"></div></td>
+                          <td className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-16"></div></td>
+                          <td className="px-4 py-4 ml-auto"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-8 ml-auto"></div></td>
                         </tr>
                       ))
                     ) : (
                       (purchases.length ? purchases : SAMPLE_PURCHASES).map((p: any) => (
-                        <tr key={p._id} className="hover:bg-slate-50/80 transition-colors group">
-                          <td className="px-4 py-4 text-sm text-slate-600">{new Date(p.createdAt).toLocaleDateString()}</td>
-                          <td className="px-4 py-4 text-[15px] font-semibold text-slate-800">{p.supplier?.name || <span className="text-slate-400">—</span>}</td>
-                          <td className="px-4 py-4 text-[15px] font-semibold text-slate-800">{p.product?.name || <span className="text-slate-400">—</span>}</td>
-                          <td className="px-4 py-4 text-[15px] text-slate-700">{p.quantity}</td>
-                          <td className="px-4 py-4 text-[15px] font-bold text-slate-800">{formatCurrency(p.totalCost)}</td>
+                        <tr key={p._id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 dark:bg-slate-900/50 transition-colors group">
+                          <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">{new Date(p.createdAt).toLocaleDateString()}</td>
+                          <td className="px-4 py-4 text-[15px] font-semibold text-slate-800 dark:text-slate-200">{p.supplier?.name || <span className="text-slate-500 dark:text-slate-400">—</span>}</td>
+                          <td className="px-4 py-4 text-[15px] font-semibold text-slate-800 dark:text-slate-200">{p.product?.name || <span className="text-slate-500 dark:text-slate-400">—</span>}</td>
+                          <td className="px-4 py-4 text-[15px] text-slate-700 dark:text-slate-300">{p.quantity}</td>
+                          <td className="px-4 py-4 text-[15px] font-bold text-slate-800 dark:text-slate-200">{formatCurrency(p.totalCost)}</td>
                           <td className="px-4 py-4 text-right">
                             {isMongoObjectId(p._id) ? (
                               <Button
@@ -289,7 +296,7 @@ export function Purchases() {
                                   setReturnForm({ returnQty: 1, reason: 'Defective', notes: '' });
                                   setIsReturnModalOpen(true);
                                 }}
-                                className="text-emerald-600 hover:bg-emerald-50 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                className="text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:bg-emerald-900/30 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
                                 title="Return Items"
                               >
                                 <RotateCcw className="w-4 h-4" />
@@ -302,6 +309,15 @@ export function Purchases() {
                 </tbody>
               </table>
             </div>
+            {purchases.length > 0 && !purchasesLoading && (
+              <DataTablePagination
+                page={purchasesPage}
+                setPage={setPurchasesPage}
+                limit={purchasesLimit}
+                setLimit={setPurchasesLimit}
+                total={purchasesTotal}
+              />
+            )}
           </div>
         </TabsContent>
 
@@ -331,38 +347,38 @@ export function Purchases() {
               </div>
             </div>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50/50 border-b">
+                <thead className="bg-gray-50 dark:bg-slate-900/50 border-b">
                   <tr>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Supplier</th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Qty</th>
-                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-4 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Date</th>
+                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Supplier</th>
+                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Product</th>
+                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Qty</th>
+                    <th className="px-4 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
+                    <th className="px-4 py-4 text-right text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {returnsLoading ? (
                     Array.from({ length: 5 }).map((_, i) => (
                       <tr key={i} className="animate-pulse">
-                        <td colSpan={6} className="px-4 py-4"><div className="h-4 bg-gray-100 rounded w-full"></div></td>
+                        <td colSpan={6} className="px-4 py-4"><div className="h-4 bg-gray-100 dark:bg-slate-800 rounded w-full"></div></td>
                       </tr>
                     ))
                   ) : (
                     (returns.length ? returns : SAMPLE_PURCHASE_RETURNS).map((ret: any) => (
-                      <tr key={ret._id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-4 py-4 text-sm text-gray-700">{new Date(ret.returnDate).toLocaleDateString()}</td>
-                        <td className="px-4 py-4 text-sm text-gray-900">{ret.supplier?.name}</td>
-                        <td className="px-4 py-4 text-sm font-medium text-gray-900">{ret.product?.name}</td>
-                        <td className="px-4 py-4 text-sm text-gray-700">{ret.returnQty}</td>
+                      <tr key={ret._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 dark:bg-slate-900/50 transition-colors">
+                        <td className="px-4 py-4 text-sm text-gray-700 dark:text-slate-300">{new Date(ret.returnDate).toLocaleDateString()}</td>
+                        <td className="px-4 py-4 text-sm text-gray-900 dark:text-gray-100">{ret.supplier?.name}</td>
+                        <td className="px-4 py-4 text-sm font-medium text-gray-900 dark:text-gray-100">{ret.product?.name}</td>
+                        <td className="px-4 py-4 text-sm text-gray-700 dark:text-slate-300">{ret.returnQty}</td>
                         <td className="px-4 py-4">
                           <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                            ret.status === 'Approved' ? 'bg-green-100 text-green-700' : 
-                            ret.status === 'Rejected' ? 'bg-red-100 text-red-700' : 
-                            'bg-amber-100 text-amber-700'
+                            ret.status === 'Approved' ? 'bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300' : 
+                            ret.status === 'Rejected' ? 'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300' : 
+                            'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300'
                           }`}>
                             {ret.status}
                           </span>
@@ -375,7 +391,7 @@ export function Purchases() {
                                   variant="ghost" 
                                   size="icon" 
                                   onClick={() => handleStatusUpdate(ret._id, 'Approved')} 
-                                  className="text-green-600 hover:bg-green-50"
+                                  className="text-green-600 dark:text-green-400 hover:bg-green-50 dark:bg-green-900/30"
                                 >
                                   <CheckCircle2 className="w-4 h-4" />
                                 </Button>
@@ -383,7 +399,7 @@ export function Purchases() {
                                   variant="ghost" 
                                   size="icon" 
                                   onClick={() => handleStatusUpdate(ret._id, 'Rejected')} 
-                                  className="text-red-600 hover:bg-red-50"
+                                  className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:bg-red-900/30"
                                 >
                                   <XCircle className="w-4 h-4" />
                                 </Button>
@@ -391,7 +407,7 @@ export function Purchases() {
                                   variant="ghost" 
                                   size="icon" 
                                   onClick={() => handleDeleteReturn(ret._id)} 
-                                  className="text-gray-400 hover:bg-gray-100"
+                                  className="text-gray-400 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700 dark:bg-slate-800"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </Button>
@@ -405,6 +421,15 @@ export function Purchases() {
                 </tbody>
               </table>
             </div>
+            {returns.length > 0 && !returnsLoading && (
+              <DataTablePagination
+                page={returnsPage}
+                setPage={setReturnsPage}
+                limit={returnsLimit}
+                setLimit={setReturnsLimit}
+                total={returnsTotal}
+              />
+            )}
           </div>
         </TabsContent>
       </Tabs>
@@ -414,7 +439,11 @@ export function Purchases() {
         open={isPurchaseModalOpen}
         onOpenChange={(open) => {
           setIsPurchaseModalOpen(open);
-          if (!open) setPurchaseForm({ ...emptyPurchaseForm });
+          if (!open) {
+            setPurchaseItems([]);
+            setSupplierId('');
+            setInvoiceNo('');
+          }
         }}
       >
         <DialogContent aria-describedby={undefined} className="sm:max-w-md">
@@ -429,10 +458,10 @@ export function Purchases() {
               <div className="space-y-2">
                 <Label htmlFor="supplier" className="text-left block">Supplier <span className="text-destructive">*</span></Label>
                 <Select
-                  value={purchaseForm.supplier}
-                  onValueChange={(v: string) => setPurchaseForm(f => ({ ...f, supplier: v }))}
+                  value={supplierId}
+                  onValueChange={setSupplierId}
                 >
-                  <SelectTrigger className="bg-white">
+                  <SelectTrigger className="bg-white dark:bg-gray-900">
                     <SelectValue placeholder="Select Supplier" />
                   </SelectTrigger>
                   <SelectContent>
@@ -448,75 +477,78 @@ export function Purchases() {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="product" className="text-left block">Product <span className="text-destructive">*</span></Label>
-                <Select
-                  value={purchaseForm.product}
-                  onValueChange={(v: string) => {
-                    const p = catalogProducts.find((x: any) => String(x._id || x.id) === v);
-                    setPurchaseForm(f => ({ ...f, product: v, costPrice: p?.costPrice || 0 }));
-                  }}
-                >
-                  <SelectTrigger className="bg-white">
-                    <SelectValue placeholder="Select Product" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {catalogProducts.map((p: any) => {
-                      const pid = p._id || p.id;
-                      return pid ? (
-                        <SelectItem key={String(pid)} value={String(pid)}>
-                          {p.name}
-                        </SelectItem>
-                      ) : null;
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <Label className="text-left block">Line Items <span className="text-destructive">*</span></Label>
+                  <button 
+                    type="button" 
+                    onClick={() => setIsProductModalOpen(true)}
+                    className="text-xs font-semibold text-green-600 bg-green-50 hover:bg-green-100 dark:bg-green-900/30 dark:hover:bg-green-900/50 dark:text-green-400 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Products
+                  </button>
+                </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="quantity" className="text-left block">Quantity</Label>
-                  <Input 
-                    id="quantity"
-                    type="number" 
-                    min="1" 
-                    value={purchaseForm.quantity} 
-                    onChange={e => setPurchaseForm(f => ({ ...f, quantity: parseInt(e.target.value) || 0 }))} 
-                    required 
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="costPrice" className="text-left block">Unit Cost (Rs.)</Label>
-                  <Input 
-                    id="costPrice"
-                    type="number" 
-                    step="0.01"
-                    value={purchaseForm.costPrice} 
-                    onChange={e => setPurchaseForm(f => ({ ...f, costPrice: parseFloat(e.target.value) || 0 }))} 
-                    required 
-                  />
-                </div>
+                {purchaseItems.length > 0 ? (
+                  <div className="border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                    <ul className="divide-y divide-gray-100 dark:divide-slate-800/50 max-h-60 overflow-y-auto">
+                      {purchaseItems.map((item, idx) => {
+                        const pid = String(item.product._id || item.product.id);
+                        const cost = item.product.costPrice || item.product.price;
+                        return (
+                          <li key={pid} className="p-3 bg-gray-50/50 dark:bg-slate-900/20 flex justify-between items-center group">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{item.product.name}</p>
+                              <p className="text-xs text-gray-500 dark:text-slate-400">Qty: {item.quantity} × {formatCurrency(cost)}</p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-sm font-bold text-gray-900 dark:text-gray-100">{formatCurrency(item.quantity * cost)}</span>
+                              <button 
+                                type="button" 
+                                onClick={() => setPurchaseItems(items => items.filter((_, i) => i !== idx))}
+                                className="text-gray-400 hover:text-red-500 p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-xl p-8 text-center bg-gray-50/50 dark:bg-slate-900/20">
+                    <Archive className="w-8 h-8 text-gray-300 dark:text-slate-600 mx-auto mb-2" />
+                    <p className="text-sm text-gray-500 dark:text-slate-400">No products added</p>
+                    <button type="button" onClick={() => setIsProductModalOpen(true)} className="text-sm text-green-600 hover:underline mt-1 font-medium">Select products to purchase</button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="invoice" className="text-left block">Invoice Number</Label>
                 <Input 
                   id="invoice"
-                  value={purchaseForm.invoiceNo} 
-                  onChange={e => setPurchaseForm(f => ({ ...f, invoiceNo: e.target.value }))} 
+                  value={invoiceNo} 
+                  onChange={e => setInvoiceNo(e.target.value)} 
                   placeholder="Optional"
                 />
               </div>
 
-              <div className="bg-green-50 rounded-xl p-4 flex justify-between items-center border border-green-100">
-                <div className="text-sm text-green-700 font-medium">Total Cost</div>
-                <div className="text-2xl font-bold text-green-800">{formatCurrency(purchaseForm.quantity * purchaseForm.costPrice)}</div>
+              <div className="bg-green-50 dark:bg-green-900/30 rounded-xl p-4 flex justify-between items-center border border-green-100 dark:border-green-800/50">
+                <div className="text-sm text-green-700 dark:text-green-300 font-medium">Total Cost</div>
+                <div className="text-2xl font-bold text-green-800 dark:text-green-200">
+                  {formatCurrency(purchaseItems.reduce((acc, item) => {
+                    const cost = item.product.costPrice || item.product.price;
+                    return acc + (item.quantity * cost);
+                  }, 0))}
+                </div>
               </div>
             </div>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsPurchaseModalOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={submitting} className="bg-green-600 hover:bg-green-700">
+              <Button type="submit" disabled={submitting || purchaseItems.length === 0} className="bg-green-600 hover:bg-green-700">
                 {submitting ? 'Recording...' : 'Complete Purchase'}
               </Button>
             </DialogFooter>
@@ -558,7 +590,7 @@ export function Purchases() {
                       setReturnFormErrors({});
                     }}
                   >
-                    <SelectTrigger className={`bg-white ${returnFormErrors.purchase ? 'border-red-500 ring-1 ring-red-500' : ''}`}>
+                    <SelectTrigger className={`bg-white dark:bg-gray-900 ${returnFormErrors.purchase ? 'border-red-500 ring-1 ring-red-500' : ''}`}>
                       <SelectValue placeholder="Choose a purchase" />
                     </SelectTrigger>
                     <SelectContent>
@@ -572,17 +604,17 @@ export function Purchases() {
                       })}
                     </SelectContent>
                   </Select>
-                  {returnFormErrors.purchase && <p className="text-xs text-red-500 mt-1">{returnFormErrors.purchase}</p>}
-                  {purchases.length === 0 && <p className="text-xs text-amber-600 mt-1">No purchases found. Record a purchase first.</p>}
+                  {returnFormErrors.purchase && <p className="text-xs text-red-500 dark:text-red-400 mt-1">{returnFormErrors.purchase}</p>}
+                  {purchases.length === 0 && <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">No purchases found. Record a purchase first.</p>}
                 </div>
               )}
 
               {selectedPurchaseForReturn && (
                 <div className="space-y-4">
-                  <div className="bg-red-50 p-4 rounded-xl border border-red-100 text-sm space-y-1">
-                    <p className="text-red-800 font-semibold">{selectedPurchaseForReturn.product?.name}</p>
-                    <p className="text-red-600">Supplier: {selectedPurchaseForReturn.supplier?.name}</p>
-                    <p className="text-red-700 text-xs mt-2 uppercase tracking-tight font-bold">Purchased Qty: {selectedPurchaseForReturn.quantity}</p>
+                  <div className="bg-red-50 dark:bg-red-900/30 p-4 rounded-xl border border-red-100 dark:border-red-800/50 text-sm space-y-1">
+                    <p className="text-red-800 dark:text-red-200 font-semibold">{selectedPurchaseForReturn.product?.name}</p>
+                    <p className="text-red-600 dark:text-red-400">Supplier: {selectedPurchaseForReturn.supplier?.name}</p>
+                    <p className="text-red-700 dark:text-red-300 text-xs mt-2 uppercase tracking-tight font-bold">Purchased Qty: {selectedPurchaseForReturn.quantity}</p>
                   </div>
 
                   <div className="space-y-2">
@@ -597,20 +629,20 @@ export function Purchases() {
                       required 
                       className={returnFormErrors.returnQty ? 'border-red-500 ring-1 ring-red-500' : ''}
                     />
-                    {returnFormErrors.returnQty && <p className="text-xs text-red-500 mt-1">{returnFormErrors.returnQty}</p>}
+                    {returnFormErrors.returnQty && <p className="text-xs text-red-500 dark:text-red-400 mt-1">{returnFormErrors.returnQty}</p>}
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="reason" className="text-left block">Reason for Return <span className="text-destructive">*</span></Label>
                     <Select value={returnForm.reason} onValueChange={(v: string) => { setReturnForm(f => ({ ...f, reason: v })); setReturnFormErrors(prev => { const { reason, ...rest } = prev; return rest; }); }}>
-                      <SelectTrigger className={`bg-white ${returnFormErrors.reason ? 'border-red-500 ring-1 ring-red-500' : ''}`}>
+                      <SelectTrigger className={`bg-white dark:bg-gray-900 ${returnFormErrors.reason ? 'border-red-500 ring-1 ring-red-500' : ''}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {returnReasons.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    {returnFormErrors.reason && <p className="text-xs text-red-500 mt-1">{returnFormErrors.reason}</p>}
+                    {returnFormErrors.reason && <p className="text-xs text-red-500 dark:text-red-400 mt-1">{returnFormErrors.reason}</p>}
                   </div>
 
                   <div className="space-y-2">
@@ -636,6 +668,28 @@ export function Purchases() {
           </form>
         </DialogContent>
       </Dialog>
+      {/* Product Selection Modal */}
+      <ProductSelectionModal 
+        isOpen={isProductModalOpen}
+        onClose={() => setIsProductModalOpen(false)}
+        onConfirm={(selected) => {
+          setPurchaseItems(prev => {
+            const newItems = [...prev];
+            selected.forEach(s => {
+              const sid = String(s.product._id || s.product.id);
+              const existingIndex = newItems.findIndex(i => String(i.product._id || i.product.id) === sid);
+              if (existingIndex >= 0) {
+                newItems[existingIndex].quantity += s.quantity;
+              } else {
+                newItems.push(s);
+              }
+            });
+            return newItems;
+          });
+        }}
+        context="purchase"
+      />
     </div>
   );
 }
+

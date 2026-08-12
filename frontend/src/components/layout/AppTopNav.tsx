@@ -15,6 +15,7 @@ import { Avatar, AvatarFallback } from '../ui/avatar';
 import { cn } from '../ui/utils';
 import { useNotificationSummary } from '../../hooks/useNotificationSummary';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { ThemeToggle } from '../ThemeToggle';
 
 export interface AppTopNavProps {
   onMenuClick: () => void;
@@ -79,7 +80,7 @@ export function AppTopNav({ onMenuClick, onLogout }: AppTopNavProps) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card/80 px-3 backdrop-blur-md sm:h-16 sm:gap-4 sm:px-6',
+        'fixed top-0 left-0 right-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card/80 px-3 backdrop-blur-md sm:h-16 sm:gap-4 sm:px-6',
       )}
     >
       <Button
@@ -93,7 +94,31 @@ export function AppTopNav({ onMenuClick, onLogout }: AppTopNavProps) {
         <Menu className="size-5" />
       </Button>
 
+      {/* Logo in Top Nav */}
+      <div className="flex items-center gap-3 ml-2 lg:ml-0">
+        <div className="flex size-8 sm:size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4 sm:size-[18px]"
+          >
+            <path d="M3 3v18h18" />
+            <path d="m19 9-5 5-4-4-3 3" />
+          </svg>
+        </div>
+        <div className="hidden sm:block min-w-0">
+          <p className="truncate text-sm font-semibold tracking-tight leading-tight">Inventory</p>
+          <p className="truncate text-xs text-muted-foreground leading-tight">Management</p>
+        </div>
+      </div>
+
       <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2">
+        <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -128,7 +153,7 @@ export function AppTopNav({ onMenuClick, onLogout }: AppTopNavProps) {
               {/* Low Stock Section */}
               <div className="py-2">
                 <div className="px-4 py-1.5 flex items-center gap-2 text-[12px] font-bold text-foreground uppercase tracking-wider">
-                  <AlertTriangle className="size-3.5 text-amber-500" />
+                  <AlertTriangle className="size-3.5 text-amber-500 dark:text-amber-400" />
                   Low Stock Alerts
                 </div>
                 <div className="flex flex-col">
@@ -142,10 +167,10 @@ export function AppTopNav({ onMenuClick, onLogout }: AppTopNavProps) {
                               onClick={() => markAsRead(item.id)}
                               className={cn(
                                 "flex items-start gap-3 p-3.5 hover:bg-muted/60 transition-colors",
-                                !isRead ? "bg-amber-50/40 dark:bg-amber-900/10" : ""
+                                !isRead ? "bg-amber-50 dark:bg-amber-900/50 dark:bg-amber-900/10" : ""
                               )}
                             >
-                               <div className={cn("mt-0.5 shrink-0", !isRead ? "text-amber-500" : "text-muted-foreground")}>
+                               <div className={cn("mt-0.5 shrink-0", !isRead ? "text-amber-500 dark:text-amber-400" : "text-muted-foreground")}>
                                  <AlertTriangle className="size-4" />
                                </div>
                                <div className="flex-1 min-w-0">
@@ -177,7 +202,7 @@ export function AppTopNav({ onMenuClick, onLogout }: AppTopNavProps) {
               {/* Pending Orders Section */}
               <div className="py-2">
                 <div className="px-4 py-1.5 flex items-center gap-2 text-[12px] font-bold text-foreground uppercase tracking-wider">
-                  <Clock className="size-3.5 text-blue-500" />
+                  <Clock className="size-3.5 text-blue-500 dark:text-blue-400" />
                   Pending Orders
                 </div>
                 <div className="flex flex-col">
@@ -192,10 +217,10 @@ export function AppTopNav({ onMenuClick, onLogout }: AppTopNavProps) {
                               onClick={() => markAsRead(order.id)}
                               className={cn(
                                 "flex items-start gap-3 p-3.5 hover:bg-muted/60 transition-colors",
-                                !isRead ? "bg-blue-50/30 dark:bg-blue-900/10" : ""
+                                !isRead ? "bg-blue-50 dark:bg-blue-900/50 dark:bg-blue-900/10" : ""
                               )}
                             >
-                               <div className={cn("mt-0.5 shrink-0", !isRead ? "text-blue-500" : "text-muted-foreground")}>
+                               <div className={cn("mt-0.5 shrink-0", !isRead ? "text-blue-500 dark:text-blue-400" : "text-muted-foreground")}>
                                  <Clock className="size-4" />
                                </div>
                                <div className="flex-1 min-w-0">

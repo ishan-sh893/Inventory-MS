@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <style>
+    .title { font: bold 24px / 1.1 'Segoe UI', Arial, sans-serif; fill: #000; }
+    .header { fill: #fff; stroke: #222; stroke-width: 2; rx: 14px; ry: 14px; }
+    .box { fill: #f6fff6; stroke: #148f77; stroke-width: 1.5; rx: 8px; ry: 8px; }
+    .text { font: 14px 'Segoe UI', Arial, sans-serif; fill: #000; }
+    .small { font: 12px 'Segoe UI', Arial, sans-serif; fill: #000; }
+    .connector { stroke: #666; stroke-width: 1.5; stroke-linecap: round; }
+  </style>
+
+  <!-- Title -->
+  <g transform="translate(800,50)">
+    <rect x="-260" y="-28" width="520" height="56" rx="12" ry="12" fill="#fff" stroke="#000" stroke-width="1"/>
+    <text class="title" x="0" y="0" text-anchor="middle">Inventory Management</text>
+    <text class="small" x="0" y="20" text-anchor="middle">Functional Decomposition Diagram</text>
+  </g>
+
+  <!-- Columns centers -->
+  <!-- Column 1 center x=300 -->
+  <!-- Column 2 center x=800 -->
+  <!-- Column 3 center x=1300 -->
+
+  <!-- Headers -->
+  <g>
+    <rect class="header" x="110" y="120" width="380" height="72" rx="14" ry="14" />
+    <text class="text" x="300" y="160" text-anchor="middle">Artefact 1: Product & Item Master Data</text>
+
+    <rect class="header" x="510" y="120" width="380" height="72" rx="14" ry="14" />
+    <text class="text" x="700" y="160" text-anchor="middle">Artefact 2: Stock Operations & Transactions</text>
+
+    <rect class="header" x="910" y="120" width="380" height="72" rx="14" ry="14" />
+    <text class="text" x="1100" y="160" text-anchor="middle">Artefact 3: Reporting, Alerts & Integrations</text>
+  </g>
+
+  <!-- Column 1 items -->
+  <g>
+    <!-- box 1 -->
+    <rect class="box" x="110" y="220" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="300" y="250" text-anchor="middle">Product Catalog: Create / Update / SKU / Barcode</text>
+    <!-- box 2 -->
+    <rect class="box" x="110" y="280" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="300" y="310" text-anchor="middle">Categories & Attributes</text>
+    <!-- box 3 -->
+    <rect class="box" x="110" y="340" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="300" y="370" text-anchor="middle">Suppliers & Procurement Info</text>
+    <!-- box 4 -->
+    <rect class="box" x="110" y="400" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="300" y="430" text-anchor="middle">Pricing & Costing</text>
+    <!-- box 5 -->
+    <rect class="box" x="110" y="460" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="300" y="490" text-anchor="middle">Product Images & Metadata</text>
+  </g>
+
+  <!-- Column 2 items -->
+  <g>
+    <!-- box 1 -->
+    <rect class="box" x="510" y="220" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="700" y="250" text-anchor="middle">Receiving: Purchase Orders, GRNs</text>
+    <!-- box 2 -->
+    <rect class="box" x="510" y="280" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="700" y="310" text-anchor="middle">Stock Adjustments: Manual, Audits</text>
+    <!-- box 3 -->
+    <rect class="box" x="510" y="340" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="700" y="370" text-anchor="middle">Transfers: Location / Warehouse Moves</text>
+    <!-- box 4 -->
+    <rect class="box" x="510" y="400" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="700" y="430" text-anchor="middle">Sales / Returns Processing: Decrements / Increments</text>
+    <!-- box 5 -->
+    <rect class="box" x="510" y="460" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="700" y="490" text-anchor="middle">Reservations & Allocations</text>
+    <!-- box 6 -->
+    <rect class="box" x="510" y="520" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="700" y="550" text-anchor="middle">Inventory Reconciliation & Backfills</text>
+    <!-- box 7 -->
+    <rect class="box" x="510" y="580" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="700" y="610" text-anchor="middle">Batch & Lot Tracking</text>
+  </g>
+
+  <!-- Column 3 items -->
+  <g>
+    <!-- box 1 -->
+    <rect class="box" x="910" y="220" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="1100" y="250" text-anchor="middle">Dashboard: Stock Levels, Alerts</text>
+    <!-- box 2 -->
+    <rect class="box" x="910" y="280" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="1100" y="310" text-anchor="middle">Reports: Turnover, Valuation, Shrinkage</text>
+    <!-- box 3 -->
+    <rect class="box" x="910" y="340" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="1100" y="370" text-anchor="middle">Reorder Rules & Auto-Replenish</text>
+    <!-- box 4 -->
+    <rect class="box" x="910" y="400" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="1100" y="430" text-anchor="middle">Notifications: Low Stock, Expiry</text>
+    <!-- box 5 -->
+    <rect class="box" x="910" y="460" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="1100" y="490" text-anchor="middle">Integrations: POS, Accounting, Suppliers</text>
+    <!-- box 6 -->
+    <rect class="box" x="910" y="520" width="380" height="48" rx="8" ry="8" />
+    <text class="text" x="1100" y="550" text-anchor="middle">APIs & Webhooks</text>
+  </g>
+
+  <!-- Connectors: from headers to first items -->
+  <line class="connector" x1="300" y1="192" x2="300" y2="220" />
+  <line class="connector" x1="700" y1="192" x2="700" y2="220" />
+  <line class="connector" x1="1100" y1="192" x2="1100" y2="220" />
+
+  <!-- Example flow arrows -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#666" />
+    </marker>
+  </defs>
+
+  <line class="connector" x1="700" y1="268" x2="700" y2="398" marker-end="url(#arrow)" />
+  <line class="connector" x1="700" y1="508" x2="1100" y2="508" marker-end="url(#arrow)" />
+  <line class="connector" x1="300" y1="370" x2="700" y2="370" marker-end="url(#arrow)" />
+
+  <!-- Footer small note -->
+  <text class="small" x="800" y="860" text-anchor="middle">Generated SVG: Inventory Management FDD</text>
+</svg>

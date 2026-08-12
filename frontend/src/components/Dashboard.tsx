@@ -9,7 +9,6 @@ import {
   AlertTriangle,
   TrendingUp,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react';
 import {
   LineChart,
@@ -76,7 +75,6 @@ export function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
-  const [seeding, setSeeding] = useState(false);
   const { token, authVersion } = useAuth();
 
   const loadDashboard = useCallback(async () => {
@@ -159,23 +157,6 @@ export function Dashboard() {
     }
   };
 
-  const createDemo = async () => {
-    setSeeding(true);
-    setError(null);
-    try {
-        const res = await fetch('/api/dashboard/seed-demo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        });
-      if (!res.ok) throw new Error('Failed to create demo data');
-      await loadDashboard();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to create demo data');
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const changeFor = (key: string) => {
     const map: Record<string, number | undefined> = {
       totalsales: stats?.totalSalesChange,
@@ -213,10 +194,10 @@ export function Dashboard() {
             <span
               className={cn(
                 'inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize',
-                o.status === 'delivered' && 'bg-emerald-500/10 text-emerald-700',
-                o.status === 'pending' && 'bg-amber-500/10 text-amber-800',
-                o.status === 'processing' && 'bg-sky-500/10 text-sky-800',
-                o.status === 'cancelled' && 'bg-red-500/10 text-red-700',
+                o.status === 'delivered' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                o.status === 'pending' && 'bg-amber-500/10 text-amber-800 dark:text-amber-200',
+                o.status === 'processing' && 'bg-sky-500/10 text-sky-800 dark:text-sky-200',
+                o.status === 'cancelled' && 'bg-red-500/10 text-red-700 dark:text-red-300',
                 !['delivered', 'pending', 'processing', 'cancelled'].includes(String(o.status)) &&
                   'bg-muted text-muted-foreground',
               )}
@@ -327,16 +308,6 @@ export function Dashboard() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">Overview of revenue, inventory, and recent activity</p>
         </div>
-        <Button
-          type="button"
-          onClick={createDemo}
-          disabled={seeding || loading}
-          variant="secondary"
-          className="shrink-0 gap-2 transition-transform duration-150 hover:bg-accent active:scale-[0.98]"
-        >
-          <Sparkles className="size-4" />
-          {seeding ? 'Creating demo…' : 'Create demo data'}
-        </Button>
       </div>
 
       {error && !showTopLevelError && (

@@ -1,0 +1,65 @@
+%% Artefact-style Feature Decomposition Diagram (FDD)
+%% Format modeled after your example (three artefacts/columns)
+
+flowchart LR
+  classDef arte fill:#fff,stroke:#333,stroke-width:1px;
+  classDef item fill:#f7f7f7,stroke:#666,stroke-width:1px;
+
+  subgraph A1 [Artefact 1: Authentication & User Management]
+    direction TB
+    A1T[Authentication & User Management]
+    A1_1[User Registration & Profile Management]
+    A1_2[Login / Logout / JWT + Refresh]
+    A1_3[Role-Based Access Control (admin,staff,customer)]
+    A1_4[Password Reset / Email Tokens]
+  end
+
+  subgraph A2 [Artefact 2: Core Business Processing]
+    direction TB
+    A2T[Core Business Processing]
+    A2_1[Product Catalog: Upload, Index, Search, Filters]
+    A2_2[Category Management: CRUD]
+    A2_3[Inventory: Stock Adjustments, Balances, Backfills]
+    A2_4[Sales / POS: Create Sale, Returns, Transactions]
+    A2_5[Purchases & Suppliers: Orders, Returns]
+    A2_6[Orders & Billing: Invoices, Payments]
+  end
+
+  subgraph A3 [Artefact 3: Reporting, Notifications & Integrations]
+    direction TB
+    A3T[Reporting, Notifications & Integrations]
+    A3_1[Dashboard & Reports (sales,inventory,margin)]
+    A3_2[Activity Log / Audit Trail]
+    A3_3[Chat / Chatbot: User Messages, Bot Integration]
+    A3_4[Notifications: Email/SMS for Sales/Resets]
+    A3_5[Dev & Maintenance: Seed Scripts, Backfills, Tests]
+  end
+
+  %% Connect artefact titles to their items (visual grouping)
+  A1T --> A1_1
+  A1T --> A1_2
+  A1T --> A1_3
+  A1T --> A1_4
+
+  A2T --> A2_1
+  A2T --> A2_2
+  A2T --> A2_3
+  A2T --> A2_4
+  A2T --> A2_5
+  A2T --> A2_6
+
+  A3T --> A3_1
+  A3T --> A3_2
+  A3T --> A3_3
+  A3T --> A3_4
+  A3T --> A3_5
+
+  %% Cross-links showing interactions
+  A1_2 --> A2_4
+  A2_1 --> A2_3
+  A2_4 --> A3_1
+  A2_6 --> A3_4
+  A3_3 --> A3_4
+
+  class A1T,A2T,A3T arte
+  class A1_1,A1_2,A1_3,A1_4,A2_1,A2_2,A2_3,A2_4,A2_5,A2_6,A3_1,A3_2,A3_3,A3_4,A3_5 item

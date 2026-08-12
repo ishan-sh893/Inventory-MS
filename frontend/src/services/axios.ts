@@ -14,8 +14,14 @@ instance.interceptors.request.use((config) => {
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
+  // NOTE: storeId scoping is handled server-side based on req.user.role.
+  // Do NOT auto-inject storeId here — it would filter out all products that
+  // have storeId=null (the majority of existing data), causing empty list pages.
+
   return config;
 });
+
 
 instance.interceptors.response.use(
   (res) => res,

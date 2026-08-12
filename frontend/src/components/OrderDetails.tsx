@@ -22,7 +22,7 @@ export default function OrderDetails() {
   }, [id]);
 
   if (loading) return <div className="p-6">Loading...</div>;
-  if (error) return <div className="p-6 text-red-600">{error}</div>;
+  if (error) return <div className="p-6 text-red-600 dark:text-red-400">{error}</div>;
   if (!order) return <div className="p-6">Order not found</div>;
 
   return (
@@ -36,29 +36,29 @@ export default function OrderDetails() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 p-4">
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <p className="text-sm text-slate-500">Order ID</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Order ID</p>
             <p className="font-medium">{order._id}</p>
           </div>
           <div>
-            <p className="text-sm text-slate-500">Status</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Status</p>
             <p className="font-medium capitalize">{order.status}</p>
           </div>
           <div>
-            <p className="text-sm text-slate-500">Created</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Created</p>
             <p className="font-medium">{new Date(order.createdAt || order.orderDate).toLocaleString()}</p>
           </div>
           <div>
-            <p className="text-sm text-slate-500">Total</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Total</p>
             <p className="font-medium">{formatCurrency(order.totalAmount)}</p>
           </div>
         </div>
 
         <div className="mb-4">
           <h4 className="text-sm font-semibold">Notes</h4>
-          <p className="text-sm text-slate-600">{order.notes || '—'}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{order.notes || '—'}</p>
         </div>
 
         <div>
@@ -66,7 +66,7 @@ export default function OrderDetails() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px]">
               <thead>
-                <tr className="text-left text-xs text-slate-500 uppercase tracking-widest">
+                <tr className="text-left text-xs text-slate-500 dark:text-slate-400 uppercase tracking-widest">
                   <th className="px-4 py-2">Product</th>
                   <th className="px-4 py-2">Qty</th>
                   <th className="px-4 py-2">Unit Price</th>
@@ -90,3 +90,4 @@ export default function OrderDetails() {
     </div>
   );
 }
+

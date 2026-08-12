@@ -14,6 +14,8 @@ import {
   BookMarked,
   X,
   CreditCard,
+  Building,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -35,18 +37,22 @@ export function Sidebar({ onLogout, mobileOpen = false, onMobileOpenChange }: Si
     { path: '/products', label: 'Products', icon: Package },
     { path: '/categories', label: 'Categories', icon: Grid },
     { path: '/orders', label: 'Orders', icon: ShoppingCart },
-    { path: '/purchases', label: 'Purchases', icon: Archive },
-    { path: '/sales', label: 'Sales', icon: TrendingUp },
-    { path: '/suppliers', label: 'Suppliers', icon: Truck },
+    { path: '/purchases', label: 'Purchases', icon: Archive, hideFrom: ['staff'] },
+    { path: '/sales', label: 'Sales', icon: TrendingUp, hideFrom: ['staff'] },
+    { path: '/suppliers', label: 'Suppliers', icon: Truck, hideFrom: ['staff'] },
     { path: '/inventory-report', label: 'Inventory Report', icon: BarChart3 },
     { path: '/activity-logs', label: 'Activity log', icon: ScrollText, role: 'admin' },
     { path: '/stock-ledger', label: 'Stock ledger', icon: BookMarked, role: 'admin' },
+    { path: '/stores', label: 'Stores', icon: Building, hideFrom: ['staff'] },
     { path: '/users', label: 'Users', icon: Users, role: 'admin' },
-    { path: '/billing', label: 'Billing & Plan', icon: CreditCard },
+    { path: '/billing', label: 'Billing & Plan', icon: CreditCard, hideFrom: ['staff'] },
     { path: '/profile', label: 'Profile', icon: User },
   ];
 
-  const filteredItems = menuItems.filter((item) => !item.role || item.role === user?.role);
+  const filteredItems = menuItems.filter((item) => {
+    if (item.hideFrom && user?.role && item.hideFrom.includes(user.role)) return false;
+    return !item.role || item.role === user?.role;
+  });
 
   const handleLogout = () => {
     onLogout();
@@ -58,7 +64,8 @@ export function Sidebar({ onLogout, mobileOpen = false, onMobileOpenChange }: Si
 
   const asideClass = cn(
     'flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground',
-    'fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-out lg:static lg:translate-x-0',
+    'fixed left-0 bottom-0 z-50 transition-transform duration-300 ease-out',
+    'top-14 sm:top-16',
     mobileOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full lg:translate-x-0',
   );
 
@@ -74,7 +81,8 @@ export function Sidebar({ onLogout, mobileOpen = false, onMobileOpenChange }: Si
       )}
 
       <aside className={asideClass}>
-        <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-4 lg:h-16">
+        {/* Mobile-only header with close button */}
+        <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-4 lg:hidden">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
               <BarChart3 className="size-[18px]" strokeWidth={2} />
@@ -88,7 +96,7 @@ export function Sidebar({ onLogout, mobileOpen = false, onMobileOpenChange }: Si
             type="button"
             variant="ghost"
             size="icon"
-            className="size-8 lg:hidden"
+            className="size-8"
             onClick={closeMobile}
             aria-label="Close navigation"
           >

@@ -8,6 +8,7 @@ import { Categories } from './components/Categories';
 import { Orders } from './components/Orders';
 import OrderDetails from './components/OrderDetails';
 import { Suppliers } from './components/Suppliers';
+import { SupplierDetail } from './components/SupplierDetail';
 import { Users } from './components/Users';
 import { Purchases } from './components/Purchases';
 import { Sales } from './components/Sales';
@@ -25,6 +26,8 @@ import Chatbot from './components/Chatbot';
 import { Notifications } from './components/Notifications';
 import { Billing } from './components/Billing';
 import { KhaltiCallback } from './components/KhaltiCallback';
+import { Stores } from './components/Stores';
+import { StoreDetail } from './components/StoreDetail';
 import { useNavigate } from 'react-router-dom';
 
 function AuthRoutes() {
@@ -96,9 +99,12 @@ function AppRoutes() {
         <Route path="/categories" element={<Categories />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:id" element={<OrderDetails />} />
-        <Route path="/purchases" element={<Purchases />} />
-        <Route path="/sales" element={<Sales />} />
-        <Route path="/suppliers" element={<Suppliers />} />
+        <Route path="/stores" element={<RequireRole roles={['admin', 'store']}><Stores /></RequireRole>} />
+        <Route path="/stores/:id" element={<RequireRole roles={['admin', 'store']}><StoreDetail /></RequireRole>} />
+        <Route path="/purchases" element={<RequireRole roles={['admin', 'store']}><Purchases /></RequireRole>} />
+        <Route path="/sales" element={<RequireRole roles={['admin', 'store']}><Sales /></RequireRole>} />
+        <Route path="/suppliers" element={<RequireRole roles={['admin', 'store']}><Suppliers /></RequireRole>} />
+        <Route path="/suppliers/:id" element={<RequireRole roles={['admin', 'store']}><SupplierDetail /></RequireRole>} />
         <Route
           path="/users"
           element={
@@ -125,8 +131,8 @@ function AppRoutes() {
         />
         <Route path="/profile" element={<Profile />} />
         <Route path="/notifications" element={<Notifications />} />
-        <Route path="/billing" element={<Billing />} />
-        <Route path="/billing/khalti-callback" element={<KhaltiCallback />} />
+        <Route path="/billing" element={<RequireRole roles={['admin', 'store']}><Billing /></RequireRole>} />
+        <Route path="/billing/khalti-callback" element={<RequireRole roles={['admin', 'store']}><KhaltiCallback /></RequireRole>} />
         <Route path="/inventory-report" element={<InventoryReport />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
@@ -240,9 +246,12 @@ function AuthenticatedApp() {
           <Route path="/categories" element={<Categories />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:id" element={<OrderDetails />} />
-          <Route path="/purchases" element={<Purchases />} />
-          <Route path="/sales" element={<Sales />} />
-          <Route path="/suppliers" element={<Suppliers />} />
+          <Route path="/stores" element={<RequireRole roles={['admin', 'store']}><Stores /></RequireRole>} />
+          <Route path="/stores/:id" element={<RequireRole roles={['admin', 'store']}><StoreDetail /></RequireRole>} />
+          <Route path="/purchases" element={<RequireRole roles={['admin', 'store']}><Purchases /></RequireRole>} />
+          <Route path="/sales" element={<RequireRole roles={['admin', 'store']}><Sales /></RequireRole>} />
+          <Route path="/suppliers" element={<RequireRole roles={['admin', 'store']}><Suppliers /></RequireRole>} />
+          <Route path="/suppliers/:id" element={<RequireRole roles={['admin', 'store']}><SupplierDetail /></RequireRole>} />
           <Route
             path="/users"
             element={
@@ -269,8 +278,8 @@ function AuthenticatedApp() {
           />
           <Route path="/profile" element={<Profile />} />
           <Route path="/notifications" element={<Notifications />} />
-          <Route path="/billing" element={<Billing />} />
-          <Route path="/billing/khalti-callback" element={<KhaltiCallback />} />
+          <Route path="/billing" element={<RequireRole roles={['admin', 'store']}><Billing /></RequireRole>} />
+          <Route path="/billing/khalti-callback" element={<RequireRole roles={['admin', 'store']}><KhaltiCallback /></RequireRole>} />
           <Route path="/inventory-report" element={<InventoryReport />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

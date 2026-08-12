@@ -61,7 +61,6 @@ const DialogContent = React.forwardRef<
         top: '50%',
         transform: 'translate(-50%, -50%)',
         zIndex: 50,
-        backgroundColor: 'white',
         width: '90vw',
         maxWidth: '500px',
         maxHeight: '85vh',
@@ -69,7 +68,7 @@ const DialogContent = React.forwardRef<
         ...style,
       }}
       className={cn(
-        "grid gap-4 rounded-xl border p-6 shadow-2xl duration-200",
+        "grid gap-4 rounded-xl border p-6 shadow-2xl duration-200 bg-white dark:bg-slate-900 dark:text-slate-100",
         className,
       )}
       {...props}

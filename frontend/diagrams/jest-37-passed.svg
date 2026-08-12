@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" style="font-family: Consolas, 'Courier New', monospace;">
+  <rect width="100%" height="100%" fill="#1e1e1e" rx="10"/>
+  <g transform="translate(24,32)">
+    <text x="0" y="0" fill="#9CDCFE" font-size="14">> server@1.0.0 test</text>
+    <text x="0" y="22" fill="#9CDCFE" font-size="14">> node --max-old-space-size=4096 node_modules/jest/bin/jest.js --runInBand --verbose</text>
+
+    <text x="0" y="56" fill="#4EC9B0" font-size="14">PASS  src/__tests__/category.controller.test.ts</text>
+    <text x="20" y="80" fill="#D4D4D4" font-size="13">Category Controller</text>
+    <text x="40" y="100" fill="#8CD37E" font-size="13">✔ CAT-01: GET /api/categories empty DB → 200 empty array</text>
+    <text x="40" y="118" fill="#8CD37E" font-size="13">✔ CAT-03: POST /api/categories admin valid name → 201</text>
+    <text x="40" y="136" fill="#8CD37E" font-size="13">✔ CAT-06: DELETE /api/categories/:id valid ID → 200</text>
+
+    <text x="0" y="172" fill="#4EC9B0" font-size="14">PASS  src/__tests__/auth.middleware.test.ts</text>
+    <text x="20" y="196" fill="#D4D4D4" font-size="13">Auth middleware</text>
+    <text x="40" y="216" fill="#8CD37E" font-size="13">✔ MW-01: No Authorization header → 401</text>
+    <text x="40" y="234" fill="#8CD37E" font-size="13">✔ MW-02: Malformed token → 401</text>
+    <text x="40" y="252" fill="#8CD37E" font-size="13">✔ MW-03: Valid token, user exists, tokenVersion matches → next()</text>
+    <text x="40" y="270" fill="#8CD37E" font-size="13">✔ MW-04: Valid token but user deleted → 401</text>
+    <text x="40" y="288" fill="#8CD37E" font-size="13">✔ MW-05: Valid token but tokenVersion mismatch → 401</text>
+    <text x="40" y="306" fill="#8CD37E" font-size="13">✔ MW-06: requireRole admin with admin role → next()</text>
+    <text x="40" y="324" fill="#8CD37E" font-size="13">✔ MW-07: requireRole admin with staff role → 403</text>
+    <text x="40" y="342" fill="#8CD37E" font-size="13">✔ MW-08: requireRole admin|store with store role → next()</text>
+    <text x="40" y="360" fill="#8CD37E" font-size="13">✔ MW-09: requireRole with no req.user → 401</text>
+
+    <text x="0" y="396" fill="#4EC9B0" font-size="14">PASS  src/__tests__/inventory.service.test.ts</text>
+    <text x="20" y="420" fill="#D4D4D4" font-size="13">Inventory Service</text>
+    <text x="40" y="440" fill="#8CD37E" font-size="13">✔ INV-01: getDefaultWarehouseId creates warehouse on first call</text>
+    <text x="40" y="458" fill="#8CD37E" font-size="13">✔ INV-02: getDefaultWarehouseId reuses existing warehouse</text>
+    <text x="40" y="476" fill="#8CD37E" font-size="13">✔ INV-03: After cache cleared and warehouse wiped, new warehouse is created</text>
+    <text x="40" y="494" fill="#8CD37E" font-size="13">✔ INV-04: sumBalancesForProduct returns 0 when no balances</text>
+    <text x="40" y="512" fill="#8CD37E" font-size="13">✔ INV-05: sumBalancesForProduct returns correct sum for multiple balances</text>
+    <text x="40" y="530" fill="#8CD37E" font-size="13">✔ INV-06: applyInventoryDelta with positive delta creates/updates balance</text>
+    <text x="40" y="548" fill="#8CD37E" font-size="13">✔ INV-07: applyInventoryDelta with negative delta decrements correctly</text>
+
+    <text x="0" y="586" fill="#D4D4D4" font-size="13">Test Suites: <tspan fill="#8CD37E">9 passed</tspan>, 9 total</text>
+    <text x="0" y="610" fill="#D4D4D4" font-size="13">Tests: <tspan fill="#8CD37E">37 passed</tspan>, 37 total</text>
+    <text x="0" y="634" fill="#D4D4D4" font-size="13">Snapshots: 0 total</text>
+    <text x="0" y="658" fill="#D4D4D4" font-size="13">Time: 14.574 s, estimated 26 s</text>
+    <text x="0" y="682" fill="#9CDCFE" font-size="13">Ran all test suites.</text>
+  </g>
+</svg>

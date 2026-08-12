@@ -1,0 +1,89 @@
+%% Example-style Artefact FDD matching provided layout
+%% Three artefacts with stacked rounded feature boxes
+
+flowchart TB
+  %% Title
+  title[NeuroNest\nFunctional Decomposition Diagram]:::title
+
+  %% Artefact headers (top row)
+  subgraph toprow[ ]
+    direction LR
+    A1([Artefact 1:\nAuthentication and User Management]):::arte
+    A2([Artefact 2:\nMedical Image Processing and AI Diagnostic System]):::arte
+    A3([Artefact 3:\nResult Review and Notification System]):::arte
+  end
+
+  %% Column 1 items (stacked boxes)
+  subgraph col1[ ]
+    direction TB
+    c1_1((Patient Registration)):::item
+    c1_2((Login / Logout)):::item
+    c1_3((Role-Based Access Control)):::item
+    c1_4((Dashboard Routing)):::item
+    c1_5((Profile Management)):::item
+  end
+
+  %% Column 2 items
+  subgraph col2[ ]
+    direction TB
+    c2_1((Patient Selection)):::item
+    c2_2((Model Selection)):::item
+    c2_3((Medical Image Upload)):::item
+    c2_4((Image Preprocessing)):::item
+    c2_5((AI Inference)):::item
+    c2_6((Result Generation)):::item
+    c2_7((Result Storage)):::item
+  end
+
+  %% Column 3 items
+  subgraph col3[ ]
+    direction TB
+    c3_1((View AI Output)):::item
+    c3_2((Review Result)):::item
+    c3_3((Approve / Reject)):::item
+    c3_4((Publish Final Result)):::item
+    c3_5((Create / Store Notification)):::item
+    c3_6((Patient Views Results)):::item
+  end
+
+  %% Connect title to artefacts
+  title --> A1
+  title --> A2
+  title --> A3
+
+  %% Connect artefacts to their column items
+  A1 --> c1_1
+  A1 --> c1_2
+  A1 --> c1_3
+  A1 --> c1_4
+  A1 --> c1_5
+
+  A2 --> c2_1
+  A2 --> c2_2
+  A2 --> c2_3
+  A2 --> c2_4
+  A2 --> c2_5
+  A2 --> c2_6
+  A2 --> c2_7
+
+  A3 --> c3_1
+  A3 --> c3_2
+  A3 --> c3_3
+  A3 --> c3_4
+  A3 --> c3_5
+  A3 --> c3_6
+
+  %% Some internal links to show flow
+  c2_3 --> c2_4
+  c2_4 --> c2_5
+  c2_5 --> c2_6
+  c2_6 --> c2_7
+  c3_2 --> c3_3
+  c3_3 --> c3_4
+
+  %% Styling
+  classDef title fill:#ffffff,stroke:#000,stroke-width:1px,rx:12,ry:12,font-weight:bold
+  classDef arte fill:#ffffff,stroke:#000,stroke-width:1px,rx:14,ry:14
+  classDef item fill:#f6f9ff,stroke:#1f6feb,stroke-width:1px,rx:8,ry:8
+
+  class title,A1,A2,A3,c1_1,c1_2,c1_3,c1_4,c1_5,c2_1,c2_2,c2_3,c2_4,c2_5,c2_6,c2_7,c3_1,c3_2,c3_3,c3_4,c3_5,c3_6 title,arte,item

@@ -113,7 +113,17 @@ export const forgotPassword = (data: any): Promise<LegacyForgotPasswordResponse>
 export const resetPassword = (data: any) => fetchAPI('/auth/reset-password', { method: 'POST', data });
 
 // --- Products API ---
-export const getProducts = (page = 1, limit = 10, search = '') => fetchAPI(`/products${buildQuery(page, limit, search)}`);
+export const getProducts = (page = 1, limit = 10, search = '', storeId?: string) => {
+  let q = buildQuery(page, limit, search);
+  if (storeId) q += `&storeId=${storeId}`;
+  return fetchAPI(`/products${q}`);
+};
+// Fetch products filtered by category (server should support `category` query param)
+export const getProductsByCategory = (categoryId: string, page = 1, limit = 1000, search = '') => {
+  let q = buildQuery(page, limit, search);
+  q += `&category=${encodeURIComponent(categoryId)}`;
+  return fetchAPI(`/products${q}`);
+};
 export const getLowStockProducts = (page = 1, limit = 25) => fetchAPI(`/products/low-stock${buildQuery(page, limit)}`);
 export const createProduct = (data: any) => fetchAPI('/products', { method: 'POST', data });
 export const updateProduct = (id: string, data: any) => fetchAPI(`/products/${id}`, { method: 'PUT', data });
@@ -136,9 +146,14 @@ export const getOrder = (id: string) => fetchAPI(`/orders/${id}`);
 
 // --- Suppliers API ---
 export const getSuppliers = (page = 1, limit = 10, search = '') => fetchAPI(`/suppliers${buildQuery(page, limit, search)}`);
+export const getSupplier = (id: string) => fetchAPI(`/suppliers/${id}`);
+export const getSupplierPurchases = (id: string, page = 1, limit = 10) => fetchAPI(`/purchases?supplier=${id}&page=${page}&limit=${limit}`);
+export const getSupplierOrders = (id: string, page = 1, limit = 100) => fetchAPI(`/orders?supplier=${id}&page=${page}&limit=${limit}`);
+export const getSupplierReturns = (id: string, page = 1, limit = 100) => fetchAPI(`/purchase-returns?supplier=${id}&page=${page}&limit=${limit}`);
 export const createSupplier = (data: any) => fetchAPI('/suppliers', { method: 'POST', data });
 export const updateSupplier = (id: string, data: any) => fetchAPI(`/suppliers/${id}`, { method: 'PUT', data });
 export const deleteSupplier = (id: string) => fetchAPI(`/suppliers/${id}`, { method: 'DELETE' });
+
 
 // --- Sales Returns API ---
 export const getSaleReturns = (page = 1, limit = 10, search = '') => fetchAPI(`/sales-returns${buildQuery(page, limit, search)}`);
@@ -158,6 +173,13 @@ export const updateProfile = (data: any) => fetchAPI('/users/profile', { method:
 export const getUsers = (page = 1, limit = 10, search = '') => fetchAPI(`/users${buildQuery(page, limit, search)}`);
 export const updateUser = (id: string, data: any) => fetchAPI(`/users/${id}`, { method: 'PUT', data });
 export const deleteUser = (id: string) => fetchAPI(`/users/${id}`, { method: 'DELETE' });
+export const getStores = () => fetchAPI('/stores');
+export const getStoreStats = (storeId: string) => fetchAPI(`/stores/${storeId}/stats`);
+export const assignStoreToUser = (storeId: string, userId: string) =>
+  fetchAPI(`/stores/${storeId}/assign-staff`, { method: 'POST', data: { userId } });
+export const removeStoreFromUser = (storeId: string, userId: string) =>
+  fetchAPI(`/stores/${storeId}/remove-staff/${userId}`, { method: 'DELETE' });
+export const getStoreStaff = (storeId: string) => fetchAPI(`/stores/${storeId}/staff`);
 
 // --- Purchases API ---
 export const getPurchases = (page = 1, limit = 10, search = '') => fetchAPI(`/purchases${buildQuery(page, limit, search)}`);
@@ -182,11 +204,60 @@ export const getProfitReport = () => fetchAPI('/reports/profit');
 export const adjustInventory = (data: { productId: string; quantity: number; reason: string; notes?: string }) => 
   fetchAPI('/inventory/adjust', { method: 'POST', data });
 
-export const getStockLedger = (page = 1, limit = 50, product?: string, source?: string) => {
+
+export const getStockLedger = (params: {
+  page?: number;
+  limit?: number;
+  product?: string;
+  source?: string;
+  warehouse?: string;
+  actor?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  direction?: string;
+  search?: string;
+} = {}) => {
+  const { page = 1, limit = 25, product, source, warehouse, actor, dateFrom, dateTo, direction, search } = params;
   let q = buildQuery(page, limit);
-  if (product) q += `&product=${encodeURIComponent(product)}`;
-  if (source) q += `&source=${encodeURIComponent(source)}`;
+  if (product)   q += `&product=${encodeURIComponent(product)}`;
+  if (source && source !== '__all') q += `&source=${encodeURIComponent(source)}`;
+  if (warehouse) q += `&warehouse=${encodeURIComponent(warehouse)}`;
+  if (actor)     q += `&actor=${encodeURIComponent(actor)}`;
+  if (dateFrom)  q += `&dateFrom=${encodeURIComponent(dateFrom)}`;
+  if (dateTo)    q += `&dateTo=${encodeURIComponent(dateTo)}`;
+  if (direction) q += `&direction=${encodeURIComponent(direction)}`;
+  if (search)    q += `&search=${encodeURIComponent(search)}`;
   return fetchAPI(`/stock-ledger${q}`);
+};
+
+export const getStockLedgerSummary = (params: {
+  product?: string;
+  source?: string;
+  dateFrom?: string;
+  dateTo?: string;
+} = {}) => {
+  const qs = Object.entries(params)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v!)}`)
+    .join('&');
+  return fetchAPI(`/stock-ledger/summary${qs ? '?' + qs : ''}`);
+};
+
+export const downloadStockLedgerCsv = async (params: Record<string, string> = {}) => {
+  const qs = Object.entries(params)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&');
+  
+  const endpoint = `/stock-ledger/export/csv${qs ? '?' + qs : ''}`;
+  const res = await axiosInstance.get(endpoint, { responseType: 'blob' });
+  
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `stock-ledger-${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 };
 
 export const getWarehouses = () => fetchAPI('/warehouses');
@@ -194,3 +265,4 @@ export const getWarehouses = () => fetchAPI('/warehouses');
 // --- Batches API ---
 export const getProductBatches = (productId: string) => fetchAPI(`/batches/${productId}`);
 export const getBatchInventoryReport = () => fetchAPI('/batches/report');
+

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>FYP Report — Inventory Management System Design</title>
+<style>
+body { font-family: Arial, sans-serif; color: #111; line-height:1.4 }
+h1 { font-size:20pt; color:#003366 }
+h2 { font-size:16pt; color:#005599 }
+h3 { font-size:13pt; color:#005599 }
+pre { background:#f4f4f4; padding:8px; border:1px solid #ddd; overflow:auto }
+ul { margin-top:0 }
+.section { margin-bottom:18px }
+.small { font-size:10pt; color:#444 }
+</style>
+</head>
+<body>
+<h1>Final Year Project Report — Inventory Management System Design</h1>
+<p class="small">Generated from repository: Inventory Management System Design555 — extracted on 2026-05-22</p>
+<hr/>
+
+<div class="section">
+<h2>1. PROJECT OVERVIEW</h2>
+<ul>
+<li><strong>Project title:</strong> Inventory Management System Design</li>
+<li><strong>What problem does it solve:</strong> Full-stack inventory/store management — product/catalog management, suppliers, stores, purchases, sales, orders, stock ledger and reporting; includes secure password-reset subsystem.</li>
+<li><strong>Main academic/research question:</strong> Not specified in codebase (Not implemented).</li>
+<li><strong>Motivation:</strong> Provide a production-ready inventory application with secure user flows (password reset), role-based access, and business workflows. Evidence in code: many controllers and frontend components implementing enterprise workflows.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>2. AIMS &amp; OBJECTIVES</h2>
+<h3>Main aims</h3>
+<ul>
+<li>Deliver a working full-stack Inventory Management System (backend + SPA frontend).</li>
+<li>Implement secure authentication and password reset.</li>
+<li>Provide a usable UI for daily inventory operations (orders, purchases, sales, reports).</li>
+</ul>
+
+<h3>Specific objectives</h3>
+<ul>
+<li>Implement REST API endpoints for products, categories, orders, suppliers, stores and related entities (see <span class="small">server/src/controllers</span>).</li>
+<li>Implement React frontend views for managing products, orders, suppliers, stores (see <span class="small">frontend/src/components</span>).</li>
+<li>Secure password reset: 6-digit codes, SHA256 hashing, TTL expiry, attempt limiting (see <span class="small">server/src/controllers/passwordResetController.ts</span> and docs START_HERE.md, ARCHITECTURE.md).</li>
+<li>Role-based authentication middleware and JWT refresh flow (see <span class="small">server/src/middleware/auth.ts</span> and <span class="small">frontend/src/contexts/AuthContext.tsx</span>).</li>
+<li>Server-side search, pagination, and category filtering for products (see <span class="small">server/src/controllers/productController.ts</span>).</li>
+<li>Frontend product picker with category-first selection and dynamic loading (see <span class="small">frontend/src/components/Orders.tsx</span>).</li>
+<li>Inventory reporting and dashboard charts (frontend uses Chart.js / Recharts; see <span class="small">frontend/src/components/Dashboard.tsx</span>).</li>
+<li>Provide tests / e2e scaffolding (Jest, Playwright).</li>
+</ul>
+
+<h3>Scope and limitations</h3>
+<ul>
+<li>Scope: Full CRUD for inventory-related models, order management, suppliers, stores, stock ledger, reporting, secure password reset.</li>
+<li>Limitations: No explicit performance benchmarks or formal evaluation metrics in repo (Not implemented). Some UI flows required iterative fixes (e.g., category-product mapping) and were addressed by code updates.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>3. TECHNOLOGY STACK &amp; TOOLS</h2>
+<h3>Programming languages</h3>
+<ul>
+<li>TypeScript (server and many frontend files), JavaScript (frontend and scripts)</li>
+</ul>
+
+<h3>Frameworks &amp; libraries (from package.json)</h3>
+<p><strong>Frontend (frontend/package.json):</strong></p>
+<ul>
+<li>React ^18.3.1</li>
+<li>Vite 6.4.2</li>
+<li>Tailwind CSS ^4.2.2</li>
+<li>axios ^1.14.0</li>
+<li>react-router-dom ^7.13.0</li>
+<li>react-hook-form ^7.55.0</li>
+<li>lucide-react ^0.487.0</li>
+<li>sonner ^2.0.3</li>
+<li>chart.js ^4.5.1, recharts ^2.15.2</li>
+<li>Radix UI packages (@radix-ui/* versions as listed in package.json)</li>
+<li>Playwright @playwright/test ^1.57.0 for e2e</li>
+</ul>
+
+<p><strong>Backend (server/package.json):</strong></p>
+<ul>
+<li>Express ^5.2.1</li>
+<li>Mongoose ^9.2.3 (MongoDB)</li>
+<li>jsonwebtoken ^9.0.3</li>
+<li>bcrypt ^6.0.0</li>
+<li>nodemailer ^8.0.7</li>
+<li>helmet, cors, express-rate-limit, express-mongo-sanitize</li>
+<li>zod ^4.3.6 (validation)</li>
+<li>stripe, googleapis (integrations)</li>
+</ul>
+
+<h3>Databases</h3>
+<ul>
+<li>MongoDB (Mongoose models under <span class="small">server/src/models</span>)</li>
+</ul>
+
+<h3>Development tools</h3>
+<ul>
+<li>Vite (frontend dev server), nodemon/ts-node for backend dev</li>
+<li>Jest (unit tests), Playwright (e2e)</li>
+<li>Editor: not specified (typical: VSCode)</li>
+</ul>
+
+<h3>APIs &amp; external services</h3>
+<ul>
+<li>Nodemailer (Gmail OAuth2 / SMTP / Ethereal for dev)</li>
+<li>Stripe (payments)</li>
+<li>Khalti checkout (frontend uses <code>khalti-checkout-web</code>)</li>
+<li>Google APIs referenced (googleapis in server deps)</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>4. SYSTEM ARCHITECTURE &amp; DESIGN</h2>
+<h3>Overall architecture</h3>
+<p>SPA frontend (React) communicates with Express REST API. MongoDB stores application data. Controllers in the backend implement business logic and call services; frontend components call API wrappers in <span class="small">frontend/src/lib/api.ts</span>.</p>
+
+<h3>Design patterns</h3>
+<ul>
+<li>Layered architecture: Controllers → Services → Models.</li>
+<li>Middleware pattern for authentication and validation.</li>
+<li>Context pattern on frontend for authentication state (`AuthContext`).</li>
+</ul>
+
+<h3>Project structure (summary)</h3>
+<pre>
+root/
+  frontend/
+    src/
+      components/   # React UI components (Orders.tsx, Products.tsx, Dashboard.tsx,...)
+      contexts/     # AuthContext.tsx, StoreContext.tsx
+      lib/api.ts    # API helper wrapper
+      services/     # axios instance, token store
+  server/
+    src/
+      controllers/  # productController.ts, orderController.ts, passwordResetController.ts, ...
+      models/       # Product.ts, Category.ts, Order.ts, PasswordReset.ts, User.ts
+      routes/       # products.ts, orders.ts, auth.ts, ...
+      middleware/   # auth.ts, validateRequest.ts
+      services/     # emailService, inventory.service, activityLog.service
+  documentation and scripts (START_HERE.md, ARCHITECTURE.md, etc.)
+</pre>
+
+<h3>Main modules &amp; responsibilities</h3>
+<ul>
+<li><code>server/src/controllers/productController.ts</code> — product list/search/filter/create/update/delete</li>
+<li><code>server/src/controllers/orderController.ts</code> — order CRUD and status updates</li>
+<li><code>server/src/controllers/passwordResetController.ts</code> — request/verify/reset password flow</li>
+<li><code>frontend/src/components/Orders.tsx</code> — Orders list and 'Add Order' modal with product picker</li>
+<li><code>frontend/src/lib/api.ts</code> — centralized API calls (getProducts, getCategories, createOrder, ...)</li>
+</ul>
+
+<h3>Component interactions</h3>
+<p>Frontend components call <code>lib/api.ts</code>. Auth tokens are stored via <code>services/tokenStore</code> and <code>AuthContext</code> provides token and login/logout behavior. Backend routes (e.g., <code>/api/products</code>) perform DB operations via Mongoose and return JSON responses consumed by frontend.</p>
+
+<h3>Database schema (selected)</h3>
+<ul>
+<li><strong>Product</strong> (<span class="small">server/src/models/Product.ts</span>): fields include <code>name, sku, barcode, price, costPrice, stockQuantity, lowStockThreshold, category (ObjectId ref Category), supplier (ObjectId), storeId</code>.</li>
+<li><strong>Category</strong> (<span class="small">server/src/models/Category.ts</span>): <code>name, description, createdBy</code>.</li>
+<li><strong>PasswordReset</strong>: stores <code>email, codeHash, expiresAt, attempts</code> (TTL index on expiresAt).</li>
+<li><strong>Order</strong>: items, supplier, status, totals, orderDate.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>5. IMPLEMENTATION DETAILS</h2>
+<h3>Core implementation walkthrough</h3>
+<ol>
+<li>Backend Express app loads routers from <code>server/src/routes</code> and controllers handle requests; models under <code>server/src/models</code> represent domain entities.</li>
+<li>Frontend React app routes and components map to backend resources; <code>frontend/src/lib/api.ts</code> uses an axios wrapper <code>fetchAPI</code> that centralizes error handling.</li>
+<li>Password reset: controller generates 6-digit code, hashes with SHA256, stores a TTL record in <code>passwordresets</code>, and emails using Nodemailer (see <code>server/src/services/emailService.ts</code>).</li>
+<li>Orders: frontend <code>Orders.tsx</code> displays 'Add Order' modal; product picker shows categories first and fetches products per selected category using API helpers.</li>
+</ol>
+
+<h3>Key development decisions</h3>
+<ul>
+<li>JWT tokens with a refresh endpoint and httpOnly cookie pattern (see <code>AuthContext</code> and backend auth routes).</li>
+<li>Use Mongoose for schema enforcement, with indexes (text index on Product.name/sku and TTL index for password reset expiry).</li>
+<li>Centralize API errors via <code>fetchAPI</code> wrapper for consistent user-facing messages.</li>
+</ul>
+
+<h3>Important functions and snippets</h3>
+<p><strong>Product listing (excerpt)</strong> — <code>server/src/controllers/productController.ts</code> (simplified):</p>
+<pre>
+const page = Math.max(1, parseInt(req.query.page) || 1);
+const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
+const query = {};
+// search
+if (req.query.search) query.$or = [ { name: /.../i }, { sku: /.../i } ];
+// category filter: accepts ObjectId or category name
+if (req.query.category) { /* normalize id or resolve by name */ }
+const totalRecords = await Product.countDocuments(query);
+const products = await Product.find(query).skip((page-1)*limit).limit(limit).lean();
+res.json({ data: products, page, limit, totalRecords });
+</pre>
+
+<p><strong>Auth middleware (server/src/middleware/auth.ts)</strong>:</p>
+<pre>
+export const authenticate = (req, res, next) => {
+  const token = req.header('Authorization')?.split(' ')[1];
+  if (!token) return res.status(401)
+  const decoded = verifyAccessToken(token);
+  req.user = { userId: decoded.userId, role: decoded.role };
+  next();
+};
+</pre>
+
+<p><strong>Frontend API helper (frontend/src/lib/api.ts) - fetch wrapper</strong>:</p>
+<pre>
+async function fetchAPI(endpoint, options = {}){
+  try { const res = await axiosInstance.request({ url: endpoint, method, data: options.data }); return res.data }
+  catch (err){ /* normalize error messages and throw */ }
+}
+</pre>
+
+<h3>Authentication &amp; security</h3>
+<ul>
+<li>JWT tokens for access; refresh via <code>/auth/refresh</code> endpoint; httpOnly refresh cookie pattern is used.</li>
+<li>Password reset: codes hashed (SHA256) in DB, TTL expiry, attempt limiting (max 5), final password hashed with bcrypt.</li>
+</ul>
+
+<h3>Data processing</h3>
+<ul>
+<li>Server-side search and pagination using Mongoose queries and indexes.</li>
+<li>Frontend optimistic UI for order creation in <code>Orders.tsx</code> where a temporary order is inserted until server response replaces it.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>6. FEATURES LIST</h2>
+<p>Below are implemented features found in the codebase (controllers and frontend components):</p>
+<ul>
+<li><strong>Authentication</strong> — Login, token refresh, logout, role-based access. Files: <span class="small">server/src/controllers/authController.ts</span>, <span class="small">server/src/middleware/auth.ts</span>, <span class="small">frontend/src/contexts/AuthContext.tsx</span>.</li>
+<li><strong>Products</strong> — CRUD, search, category filter, low-stock list. Files: <span class="small">server/src/controllers/productController.ts</span>, <span class="small">server/src/models/Product.ts</span>, <span class="small">frontend/src/components/Products.tsx</span>.</li>
+<li><strong>Categories</strong> — CRUD. Files: <span class="small">server/src/controllers/categoryController.ts</span>, <span class="small">frontend/src/components/Categories.tsx</span>.</li>
+<li><strong>Orders</strong> — Create, list, update status, add items (Add Order modal). Files: <span class="small">server/src/controllers/orderController.ts</span>, <span class="small">frontend/src/components/Orders.tsx</span>.</li>
+<li><strong>Suppliers, Stores, Purchases, Sales, Returns</strong> — CRUD and workflows (controllers and UI components present).</li>
+<li><strong>Password reset</strong> — Request, verify, reset; secure implementation. Files: <span class="small">server/src/controllers/passwordResetController.ts</span>, <span class="small">server/src/services/emailService.ts</span>, docs in START_HERE.md/ARCHITECTURE.md.</li>
+<li><strong>Reporting &amp; Dashboard</strong> — Charts and summary data (frontend uses Chart.js / Recharts).</li>
+<li><strong>Inventory adjustments &amp; Stock ledger</strong> — Controllers and UI components implemented.</li>
+</ul>
+
+<p>For each feature, refer to the files and controllers listed above for implementation details. Challenges were primarily around category-product mapping and UI product picker behavior — resolved by server-side category normalization and frontend category-first flow.</p>
+</div>
+
+<div class="section">
+<h2>7. CHALLENGES &amp; PROBLEMS FACED</h2>
+<ul>
+<li><strong>Category-product mapping mismatch</strong> — resolved in backend by accepting category id or resolving by name; frontend updated to fetch products per selected category.</li>
+<li><strong>Duplicate imports / frontend errors</strong> — a duplicate import of <code>createOrder</code> in <code>Orders.tsx</code> was causing a runtime error and was removed.</li>
+<li><strong>Password reset security</strong> — design work to ensure hashing, TTL, and attempt limiting; implemented and documented.</li>
+<li><strong>Pagination &amp; large product lists</strong> — implemented server pagination and a frontend "Load more" control in product picker; improvements can include infinite scroll or numbered pagination.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>8. TESTING</h2>
+<ul>
+<li>Unit tests: Jest configured (see <span class="small">frontend/package.json</span> and <span class="small">server/package.json</span>).</li>
+<li>End-to-end: Playwright setup under <span class="small">frontend/e2e</span> with a smoke spec.</li>
+<li>Manual testing: Password reset flow test steps in <span class="small">START_HERE.md</span>.</li>
+<li>Test results: Not recorded in repo (Not implemented).</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>9. RESULTS &amp; EVALUATION</h2>
+<ul>
+<li>Project implements the intended inventory management features and a comprehensive password reset subsystem (matching objectives).</li>
+<li>Strengths: layered architecture, comprehensive documentation, secure password reset design.</li>
+<li>Weaknesses: missing formal performance benchmarks; some UI flows required iterative fixes.</li>
+<li>Performance metrics: Not implemented in repo.</li>
+<li>Screenshots: Build output exists under <span class="small">frontend/build</span>; no explicit screenshot artifacts embedded in repo.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>10. CONCLUSION</h2>
+<ul>
+<li>Built a full-stack Inventory Management System with secure authentication and password reset features.</li>
+<li>Learnings: working with JWT flows, secure code storage, Mongoose indexing, frontend-backend integration, product-picker UX improvements.</li>
+<li>Future improvements: server-side category product counts, formal performance testing, better pagination UX, CI integration for tests.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>11. CRITICAL SELF-EVALUATION</h2>
+<ul>
+<li>Design: Solid layered architecture; consider more microservice separation for scale.</li>
+<li>Implementation: Mostly complete; more automated tests and benchmarks would improve confidence.</li>
+<li>Time management: Not recorded in repo (Not implemented).</li>
+<li>Research &amp; learning: Documentation indicates significant thought given to password reset security.</li>
+</ul>
+</div>
+
+<hr/>
+<p class="small">Appendix: Key files referenced in this report (workspace-relative paths)</p>
+<ul>
+<li><a href="server/src/controllers/productController.ts">server/src/controllers/productController.ts</a></li>
+<li><a href="server/src/models/Product.ts">server/src/models/Product.ts</a></li>
+<li><a href="server/src/models/Category.ts">server/src/models/Category.ts</a></li>
+<li><a href="frontend/src/components/Orders.tsx">frontend/src/components/Orders.tsx</a></li>
+<li><a href="frontend/src/lib/api.ts">frontend/src/lib/api.ts</a></li>
+<li><a href="frontend/package.json">frontend/package.json</a></li>
+<li><a href="server/package.json">server/package.json</a></li>
+<li><a href="START_HERE.md">START_HERE.md</a></li>
+<li><a href="ARCHITECTURE.md">ARCHITECTURE.md</a></li>
+</ul>
+
+</body>
+</html>

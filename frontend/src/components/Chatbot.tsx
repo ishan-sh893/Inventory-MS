@@ -129,13 +129,13 @@ const Chatbot: React.FC = () => {
               <div className="bg-blue-500/20 rounded-full p-1 flex items-center">
                 <button
                   onClick={() => setMode('normal')}
-                  className={`text-xs px-2 py-1 rounded-full ${mode === 'normal' ? 'bg-white text-blue-700' : 'text-white/80'}`}
+                  className={`text-xs px-2 py-1 rounded-full ${mode === 'normal' ? 'bg-white dark:bg-gray-900 text-blue-700 dark:text-blue-300' : 'text-white/80'}`}
                 >
                   Normal
                 </button>
                 <button
                   onClick={() => setMode('ai')}
-                  className={`text-xs px-2 py-1 rounded-full ${mode === 'ai' ? 'bg-white text-blue-700' : 'text-white/80'}`}
+                  className={`text-xs px-2 py-1 rounded-full ${mode === 'ai' ? 'bg-white dark:bg-gray-900 text-blue-700 dark:text-blue-300' : 'text-white/80'}`}
                 >
                   AI
                 </button>
@@ -169,7 +169,7 @@ const Chatbot: React.FC = () => {
                 </div>
                 {/* Source badge for bot messages */}
                 {msg.sender === 'bot' && (msg.source || msg.type) && (
-                  <span className={`absolute -top-2 text-[10px] right-0 mr-2 inline-flex items-center px-2 py-0.5 rounded-full ${msg.type === 'ai-analysis' || msg.source === 'ai-insights' ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-sm' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200'}`}>
+                  <span className={`absolute -top-2 text-[10px] right-0 mr-2 inline-flex items-center px-2 py-0.5 rounded-full ${msg.type === 'ai-analysis' || msg.source === 'ai-insights' ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow-sm' : 'bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-300 dark:bg-gray-700 dark:text-gray-200'}`}>
                     {(msg.type === 'ai-analysis' || msg.source === 'ai-insights') && <span className="mr-1">✨</span>}
                     {(msg.type === 'ai-analysis' && 'AI Analysis') || (msg.source === 'ai-insights' && 'AI Analysis') || (msg.source === 'groq' && 'Groq AI') || (msg.source === 'faq' && 'FAQ') || (msg.source === 'error' && 'Error') || msg.source}
                   </span>
@@ -177,7 +177,7 @@ const Chatbot: React.FC = () => {
               </div>
             ))}
             {isLoading && (
-              <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-500 self-start p-3 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-2">
+              <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-500 dark:text-slate-400 self-start p-3 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-2">
                 <Loader2 size={16} className="animate-spin" />
                 <span className="text-sm">Typing...</span>
               </div>
@@ -191,7 +191,7 @@ const Chatbot: React.FC = () => {
               <button
                 key={index}
                 onClick={() => handleSendMessage(suggestion)}
-                className="text-xs bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-900 text-blue-600 dark:text-blue-400 px-3 py-1.5 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors whitespace-nowrap"
+                className="text-xs bg-white dark:bg-gray-800 border border-blue-200 dark:border-blue-900 text-blue-600 dark:text-blue-400 px-3 py-1.5 rounded-full hover:bg-blue-50 dark:bg-blue-900/30 dark:hover:bg-blue-900/30 transition-colors whitespace-nowrap"
               >
                 {suggestion}
               </button>
@@ -236,3 +236,4 @@ const Chatbot: React.FC = () => {
 };
 
 export default Chatbot;
+

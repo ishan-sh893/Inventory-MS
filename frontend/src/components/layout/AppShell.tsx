@@ -42,7 +42,7 @@ export function AppShell({ children, onLogout, notificationCount: notificationCo
         mobileOpen={mobileNavOpen}
         onMobileOpenChange={setMobileNavOpen}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col pt-14 sm:pt-16 lg:ml-64">
         <AppTopNav
           onMenuClick={() => setMobileNavOpen(true)}
           onLogout={onLogout}

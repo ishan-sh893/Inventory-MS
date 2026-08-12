@@ -1,0 +1,6 @@
+{
+  "watch": ["src"],
+  "ext": "ts,js,json",
+  "ignore": ["dist/*", "*.log", "data/*", "node_modules"],
+  "exec": "node --max-old-space-size=4096 -r ts-node/register/transpile-only -r dotenv/config src/index.ts"
+}

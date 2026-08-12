@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollText, PlusCircle, Trash2, Edit, User, Info, Search, Filter, Code2, AlertCircle } from 'lucide-react';
+import { ScrollText, Search, Filter, AlertCircle, Code2, CheckCircle2, Info, AlertTriangle, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { getActivityLogs } from '../lib/api';
 import { PageHeader } from './PageHeader';
 import { Card, CardContent, CardHeader } from './ui/card';
@@ -8,7 +8,6 @@ import { Skeleton } from './ui/skeleton';
 import { Input } from './ui/input';
 import { cn } from './ui/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { formatCurrency } from '../utils/formatCurrency';
 import { Switch } from './ui/switch';
 import { Label } from './ui/label';
 
@@ -30,84 +29,38 @@ const formatActionName = (action: string) => {
   if (parts.length === 2) {
     const [resource, act] = parts;
     const resourceName = resource.charAt(0).toUpperCase() + resource.slice(1);
-    
     if (act === 'create') return `Created ${resourceName}`;
     if (act === 'update') return `Updated ${resourceName}`;
     if (act === 'delete') return `Deleted ${resourceName}`;
-    if (act === 'status') return `${resourceName} Status Changed`;
-    if (act === 'stock_set') return `Stock Set for ${resourceName}`;
-    if (act === 'adjust') return `${resourceName} Adjusted`;
-    if (act === 'login') return 'User Logged In';
-    if (act === 'logout') return 'User Logged Out';
-    
+    if (act === 'status') return `Changed Status`;
+    if (act === 'stock_set') return `Set Stock`;
+    if (act === 'adjust') return `Adjusted Stock`;
+    if (act === 'login') return 'Logged In';
+    if (act === 'logout') return 'Logged Out';
     return `${act.charAt(0).toUpperCase() + act.slice(1)} ${resourceName}`;
   }
   return action;
 };
 
-const formatActionDetails = (action: string, meta: Record<string, any> | undefined, actorName: string) => {
-  if (action === 'user.login' || action === 'user.logout') {
-    return `${actorName || 'User'} securely authenticated with the system.`;
+const getLogLevelInfo = (action: string, meta: any) => {
+  if (action.includes('delete') || action.includes('remove') || action.includes('fail')) {
+    return { level: 'WARNING', color: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800', icon: <AlertTriangle className="size-3.5 mr-1" /> };
   }
-  
-  if (!meta) return 'System processed this action without additional metadata.';
-  
-  try {
-    if (action === 'order.create') {
-      const amount = meta.totalAmount ? formatCurrency(meta.totalAmount as number) : '';
-      const lines = meta.lines ? `${meta.lines} items` : 'items';
-      const orderNum = meta.orderNumber ? `Order #${meta.orderNumber}` : 'A new order';
-      return `${orderNum} was successfully created with ${lines} totaling ${amount}.`;
-    }
-    if (action === 'order.update') {
-       const orderNum = meta.orderNumber ? `Order #${meta.orderNumber}` : 'The order';
-       return `${orderNum} details were modified by the user.`;
-    }
-    if (action === 'order.status') {
-       return `The order's fulfillment status was transitioned to "${meta.status || 'unknown'}".`;
-    }
-    if (action === 'order.delete') {
-       return `An order record was permanently deleted from the system.`;
-    }
-    if (action === 'product.update') {
-      const fields = meta.fields && Array.isArray(meta.fields) ? meta.fields.join(', ') : '';
-      return `Product information was updated. ${fields ? `Modified fields: ${fields}.` : ''}`;
-    }
-    if (action === 'product.create') {
-      return `A new product catalog entry was added to the system.`;
-    }
-    if (action === 'inventory.adjust') {
-      const delta = Number(meta.delta);
-      const direction = delta > 0 ? 'increased' : 'decreased';
-      const reason = meta.reason ? ` Reason provided: "${meta.reason}".` : '';
-      return `Physical stock was manually ${direction} by ${Math.abs(delta)} units.${reason}`;
-    }
-    if (action.startsWith('purchase.')) {
-       const qty = meta.quantity ? `${meta.quantity} units` : '';
-       return `A supply purchase order was logged${qty ? ' for ' + qty : ''}.`;
-    }
-    
-    // Generic fallback for unknown actions
-    return `System action "${action}" completed successfully.`;
-  } catch (e) {
-    return 'Details available in developer mode.';
+  if (action.includes('error') || action.includes('exception')) {
+    return { level: 'ERROR', color: 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800', icon: <XCircle className="size-3.5 mr-1" /> };
   }
+  if (action.includes('create') || action.includes('update') || action.includes('login') || action.includes('success') || action.includes('approve') || action.includes('adjust')) {
+    return { level: 'SUCCESS', color: 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800', icon: <CheckCircle2 className="size-3.5 mr-1" /> };
+  }
+  return { level: 'INFO', color: 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800', icon: <Info className="size-3.5 mr-1" /> };
 };
 
-const getActionVisuals = (action: string) => {
-  if (action.includes('create') || action.includes('add')) {
-    return { icon: <PlusCircle className="size-4" />, color: 'text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400' };
-  }
-  if (action.includes('delete') || action.includes('remove')) {
-    return { icon: <Trash2 className="size-4" />, color: 'text-rose-600 bg-rose-100 dark:bg-rose-900/30 dark:text-rose-400' };
-  }
-  if (action.includes('update') || action.includes('edit') || action.includes('status') || action.includes('adjust') || action.includes('set')) {
-    return { icon: <Edit className="size-4" />, color: 'text-blue-600 bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400' };
-  }
-  if (action.includes('login') || action.includes('logout')) {
-    return { icon: <User className="size-4" />, color: 'text-slate-600 bg-slate-100 dark:bg-slate-800 dark:text-slate-400' };
-  }
-  return { icon: <Info className="size-4" />, color: 'text-slate-600 bg-slate-100 dark:bg-slate-800 dark:text-slate-400' };
+const getStatusInfo = (action: string) => {
+  // Since these logs are written post-action, they are nearly all Completed.
+  // We can infer failed if action has fail, or pending if it's an initiation.
+  if (action.includes('fail')) return { status: 'Failed', color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/30' };
+  if (action.includes('initiate') || action.includes('pending')) return { status: 'Pending', color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30' };
+  return { status: 'Completed', color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30' };
 };
 
 const formatRelativeTime = (dateString: string) => {
@@ -116,13 +69,10 @@ const formatRelativeTime = (dateString: string) => {
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
   
   if (diffInSeconds < 60) return 'Just now';
-  
   const diffInMinutes = Math.floor(diffInSeconds / 60);
   if (diffInMinutes < 60) return `${diffInMinutes} min ago`;
-  
   const diffInHours = Math.floor(diffInMinutes / 60);
   if (diffInHours < 24) return `${diffInHours} hr ago`;
-  
   const diffInDays = Math.floor(diffInHours / 24);
   if (diffInDays === 1) return `1 day ago`;
   if (diffInDays < 30) return `${diffInDays} days ago`;
@@ -134,84 +84,100 @@ const formatRelativeTime = (dateString: string) => {
 
 function ActivityLogRow({ row, devMode }: { row: LogRow; devMode: boolean }) {
   const [expanded, setExpanded] = useState(false);
-  const actorName = row.actor?.name || 'System';
+  const actorName = row.actor?.name || row.actor?.email || 'System';
   const actionName = formatActionName(row.action);
-  const details = formatActionDetails(row.action, row.meta, actorName);
-  const { icon: Icon, color: colorClass } = getActionVisuals(row.action);
+  const { level, color: levelColor, icon: LevelIcon } = getLogLevelInfo(row.action, row.meta);
+  const { status, color: statusColor } = getStatusInfo(row.action);
+  
+  const isExpandable = devMode;
 
   return (
-    <div className="flex flex-col border-b border-border/40 last:border-0 hover:bg-muted/20 transition-colors">
-      <div 
-        className={cn("flex items-start p-5 gap-4", devMode ? "cursor-pointer" : "")}
-        onClick={() => devMode && setExpanded(!expanded)}
+    <>
+      <tr 
+        className={cn("border-b border-border/40 hover:bg-muted/30 transition-colors group", isExpandable && "cursor-pointer")}
+        onClick={() => isExpandable && setExpanded(!expanded)}
       >
-        <div className={cn("p-2.5 rounded-full shrink-0 mt-0.5", colorClass)}>
-          {Icon}
-        </div>
-        
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="font-semibold text-foreground text-sm tracking-tight">{actionName}</span>
+        <td className="px-4 py-3 whitespace-nowrap">
+          <div className="text-[13px] font-medium text-foreground">{row.createdAt ? new Date(row.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">{row.createdAt ? new Date(row.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+        </td>
+        <td className="px-4 py-3 whitespace-nowrap">
+          <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider", levelColor)}>
+            {LevelIcon} {level}
+          </span>
+        </td>
+        <td className="px-4 py-3 whitespace-nowrap">
+          <div className="text-sm font-semibold text-foreground">{row.resource || 'System'}</div>
+          {row.resourceId && <div className="text-[10px] font-mono text-muted-foreground mt-0.5" title={row.resourceId}>ID: {row.resourceId.slice(-6).toUpperCase()}</div>}
+        </td>
+        <td className="px-4 py-3">
+          <div className="text-sm font-medium text-foreground">{actionName}</div>
+          {row.meta?.details && <div className="text-[12px] text-muted-foreground mt-0.5 line-clamp-1">{row.meta.details as string}</div>}
+        </td>
+        <td className="px-4 py-3 whitespace-nowrap">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
+              {actorName.charAt(0).toUpperCase()}
+            </div>
+            <div className="text-sm font-medium text-foreground">{actorName}</div>
           </div>
-          <p className="text-sm text-foreground/90 leading-relaxed mb-1.5">{details}</p>
-          <div className="text-[13px] text-muted-foreground flex items-center gap-1.5">
-            <span className="font-medium text-foreground/70">{actorName}</span>
-            {row.actor?.email && <span>• {row.actor.email}</span>}
-          </div>
-        </div>
-
-        <div className="text-right shrink-0 min-w-[100px] flex flex-col items-end gap-2">
-           <div className="text-[13px] text-muted-foreground font-medium" title={row.createdAt ? new Date(row.createdAt).toLocaleString() : ''}>
-              {row.createdAt ? formatRelativeTime(row.createdAt) : '—'}
-           </div>
-           {devMode && (
-              <Button variant="ghost" size="sm" className="h-7 text-xs px-2 text-muted-foreground hover:text-foreground">
-                {expanded ? 'Hide Code' : 'View Code'}
-              </Button>
-           )}
-        </div>
-      </div>
+        </td>
+        <td className="px-4 py-3 whitespace-nowrap">
+          <span className={cn("inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold", statusColor)}>
+            {status}
+          </span>
+        </td>
+        {devMode && (
+          <td className="px-4 py-3 text-right">
+            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground group-hover:text-foreground" onClick={(e) => { e.stopPropagation(); setExpanded(!expanded); }}>
+              {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </Button>
+          </td>
+        )}
+      </tr>
       
-      {devMode && expanded && (
-        <div className="px-5 pb-5 pt-1 ml-[52px]">
-           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 bg-muted/30 p-4 rounded-xl border border-border/50">
-             <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                  <Code2 className="size-3.5" /> Raw Metadata
-                </h4>
-                <pre className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-all font-mono bg-background p-3 rounded-lg border border-border/50 max-h-[180px] overflow-y-auto">
-                  {row.meta && Object.keys(row.meta).length > 0
-                    ? JSON.stringify(row.meta, null, 2)
-                    : 'No metadata payload.'}
-                </pre>
-             </div>
-             <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                  <AlertCircle className="size-3.5" /> Technical Trace
-                </h4>
-                <div className="space-y-0.5 text-sm bg-background p-2 rounded-lg border border-border/50">
-                   <div className="flex justify-between py-1.5 px-2 rounded hover:bg-muted/50 transition-colors">
-                      <span className="text-muted-foreground text-xs">Action Key</span>
-                      <span className="font-mono text-[11px] font-medium">{row.action}</span>
-                   </div>
-                   <div className="flex justify-between py-1.5 px-2 rounded hover:bg-muted/50 transition-colors">
-                      <span className="text-muted-foreground text-xs">Resource</span>
-                      <span className="font-mono text-[11px] font-medium">{row.resource} {row.resourceId ? `(${row.resourceId})` : ''}</span>
-                   </div>
-                   <div className="flex justify-between py-1.5 px-2 rounded hover:bg-muted/50 transition-colors">
-                      <span className="text-muted-foreground text-xs">Actor UID</span>
-                      <span className="font-mono text-[11px] font-medium">{row.actor?._id || 'SYSTEM'}</span>
-                   </div>
-                   <div className="flex justify-between py-1.5 px-2 rounded hover:bg-muted/50 transition-colors">
-                      <span className="text-muted-foreground text-xs">Timestamp</span>
-                      <span className="font-mono text-[11px] font-medium">{row.createdAt ? new Date(row.createdAt).toISOString() : 'N/A'}</span>
-                   </div>
-                </div>
-             </div>
-           </div>
-        </div>
+      {isExpandable && expanded && (
+        <tr className="bg-muted/10 border-b border-border/40">
+          <td colSpan={devMode ? 7 : 6} className="p-0">
+            <div className="px-6 py-4 grid grid-cols-1 lg:grid-cols-2 gap-6 bg-slate-50 dark:bg-slate-900/50 shadow-inner">
+               <div>
+                  <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <Code2 className="size-4 text-indigo-500 dark:text-indigo-400" /> Raw Metadata Payload
+                  </h4>
+                  <pre className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-all font-mono bg-white dark:bg-gray-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 max-h-[250px] overflow-y-auto shadow-sm">
+                    {row.meta && Object.keys(row.meta).length > 0
+                      ? JSON.stringify(row.meta, null, 2)
+                      : 'No metadata payload attached.'}
+                  </pre>
+               </div>
+               <div>
+                  <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <AlertCircle className="size-4 text-rose-500 dark:text-rose-400" /> System Trace
+                  </h4>
+                  <div className="text-sm bg-white dark:bg-gray-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm divide-y divide-slate-100">
+                     <div className="flex justify-between py-2 px-2">
+                        <span className="text-slate-500 dark:text-slate-400 text-xs font-medium">Internal Action Key</span>
+                        <span className="font-mono text-xs text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">{row.action}</span>
+                     </div>
+                     <div className="flex justify-between py-2 px-2">
+                        <span className="text-slate-500 dark:text-slate-400 text-xs font-medium">Target Resource</span>
+                        <span className="font-mono text-xs text-slate-800 dark:text-slate-200">{row.resource}</span>
+                     </div>
+                     <div className="flex justify-between py-2 px-2">
+                        <span className="text-slate-500 dark:text-slate-400 text-xs font-medium">Actor UUID</span>
+                        <span className="font-mono text-xs text-slate-800 dark:text-slate-200">{row.actor?._id || 'SYSTEM_INTERNAL'}</span>
+                     </div>
+                     <div className="flex justify-between py-2 px-2">
+                        <span className="text-slate-500 dark:text-slate-400 text-xs font-medium">Exact Timestamp</span>
+                        <span className="font-mono text-xs text-slate-800 dark:text-slate-200">{row.createdAt ? new Date(row.createdAt).toISOString() : 'N/A'}</span>
+                     </div>
+                  </div>
+               </div>
+            </div>
+          </td>
+        </tr>
       )}
-    </div>
+    </>
   );
 }
 
@@ -221,7 +187,7 @@ export function ActivityLogs() {
   const [data, setData] = useState<LogRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [limit] = useState(25);
+  const [limit, setLimit] = useState(25);
   const [resourceFilter, setResourceFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -245,9 +211,7 @@ export function ActivityLogs() {
     }
   }, [page, limit, resourceFilter]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
@@ -275,38 +239,38 @@ export function ActivityLogs() {
   });
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div className="space-y-6 max-w-[1400px] mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
-          title="Activity Log"
-          subtitle="Audit trail of system events."
-          icon={<ScrollText className="size-5" />}
+          title="System Activity Log"
+          subtitle="Comprehensive audit trail of all actions and modifications across the platform."
+          icon={<ScrollText className="size-6 text-indigo-600 dark:text-indigo-400" />}
         />
-        <div className="flex items-center space-x-2 bg-muted/40 px-3 py-2 rounded-lg border border-border/50 shadow-sm">
+        <div className="flex items-center space-x-2 bg-white dark:bg-gray-900 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
           <Switch id="dev-mode" checked={devMode} onCheckedChange={setDevMode} />
-          <Label htmlFor="dev-mode" className="text-sm font-medium cursor-pointer">Developer Mode</Label>
+          <Label htmlFor="dev-mode" className="text-sm font-bold text-slate-600 dark:text-slate-400 cursor-pointer">Developer View</Label>
         </div>
       </div>
 
-      <Card className="border-border/60 shadow-sm overflow-hidden">
-        <CardHeader className="bg-muted/10 border-b border-border/40 p-4">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col">
+        <div className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 p-4">
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-            <div className="relative flex items-center w-full sm:w-[320px]">
-              <Search className="size-4 text-muted-foreground absolute left-3" />
+            <div className="relative flex items-center w-full sm:max-w-md">
+              <Search className="size-4 text-slate-500 dark:text-slate-400 absolute left-3" />
               <Input
-                placeholder="Search events, names, emails..."
+                placeholder="Search by ID, User, or Email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-full bg-background/50 focus:bg-background transition-colors"
+                className="pl-9 h-10 w-full bg-white dark:bg-gray-900 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500/20"
               />
             </div>
             
             <div className="flex gap-3 w-full sm:w-auto">
               <Select value={actionFilter} onValueChange={setActionFilter}>
-                <SelectTrigger className="w-full sm:w-[150px] bg-background/50 focus:bg-background">
-                  <div className="flex items-center gap-2">
-                    <Filter className="size-4 opacity-50" />
-                    <SelectValue placeholder="Action" />
+                <SelectTrigger className="w-full sm:w-[160px] h-10 bg-white dark:bg-gray-900 border-slate-200 dark:border-slate-700 font-medium">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+                    <Filter className="size-4" />
+                    <SelectValue placeholder="Action Type" />
                   </div>
                 </SelectTrigger>
                 <SelectContent>
@@ -314,101 +278,109 @@ export function ActivityLogs() {
                   <SelectItem value="created">Created</SelectItem>
                   <SelectItem value="updated">Updated</SelectItem>
                   <SelectItem value="deleted">Deleted</SelectItem>
-                  <SelectItem value="system">System / Login</SelectItem>
+                  <SelectItem value="system">System Auth</SelectItem>
                 </SelectContent>
               </Select>
 
               <Select value={resourceFilter || 'all'} onValueChange={(v) => { setResourceFilter(v === 'all' ? '' : v); setPage(1); }}>
-                <SelectTrigger className="w-full sm:w-[150px] bg-background/50 focus:bg-background">
-                  <SelectValue placeholder="Resource" />
+                <SelectTrigger className="w-full sm:w-[160px] h-10 bg-white dark:bg-gray-900 border-slate-200 dark:border-slate-700 font-medium text-slate-600 dark:text-slate-400">
+                  <SelectValue placeholder="Module/Resource" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Resources</SelectItem>
-                  <SelectItem value="Order">Orders</SelectItem>
-                  <SelectItem value="Product">Products</SelectItem>
-                  <SelectItem value="User">Users</SelectItem>
-                  <SelectItem value="Sale">Sales</SelectItem>
-                  <SelectItem value="Purchase">Purchases</SelectItem>
+                  <SelectItem value="all">All Modules</SelectItem>
+                  <SelectItem value="Order">Order Management</SelectItem>
+                  <SelectItem value="Product">Product Catalog</SelectItem>
+                  <SelectItem value="User">User Auth</SelectItem>
+                  <SelectItem value="Sale">Sales Module</SelectItem>
+                  <SelectItem value="Purchase">Purchase Module</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-        </CardHeader>
+        </div>
         
-        <CardContent className="p-0 bg-background">
-          {error && (
-            <div className="m-4 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive" role="alert">
-              {error}
-            </div>
-          )}
-
-          <div className="flex flex-col">
-            {loading && (
-              <div className="p-6 space-y-6">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="flex items-start gap-4">
-                    <Skeleton className="size-10 rounded-full shrink-0" />
-                    <div className="space-y-2.5 flex-1 pt-1">
-                      <Skeleton className="h-4 w-1/4" />
-                      <Skeleton className="h-3 w-2/3" />
-                      <Skeleton className="h-2 w-1/5 mt-2" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!loading && filteredData.map((row) => (
-              <ActivityLogRow key={row._id} row={row} devMode={devMode} />
-            ))}
-
-            {!loading && filteredData.length === 0 && !error && (
-              <div className="py-20 text-center text-muted-foreground flex flex-col items-center justify-center">
-                <div className="bg-muted/30 p-4 rounded-full mb-4">
-                   <ScrollText className="size-8 opacity-30" />
-                </div>
-                <h3 className="font-medium text-foreground mb-1">No activities found</h3>
-                <p className="text-sm">We couldn't find any logs matching your current filters.</p>
-                {(searchQuery || actionFilter !== 'all' || resourceFilter) && (
-                   <Button variant="link" onClick={() => { setSearchQuery(''); setActionFilter('all'); setResourceFilter(''); }} className="mt-2 text-primary">
-                     Clear filters
-                   </Button>
-                )}
-              </div>
-            )}
+        {error && (
+          <div className="m-4 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-900/30 px-4 py-3 text-sm text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <AlertTriangle className="size-4" /> {error}
           </div>
+        )}
 
-          {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground p-4 border-t border-border/40 bg-muted/10">
-              <span className="font-medium">
-                Page {page} of {totalPages} <span className="opacity-50 mx-1">·</span> {total} total entries
-              </span>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px]">
+            <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Timestamp</th>
+                <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Log Level</th>
+                <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Module</th>
+                <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Action Performed</th>
+                <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Performed By</th>
+                <th className="px-4 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Status</th>
+                {devMode && <th className="px-4 py-3.5 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Trace</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white dark:bg-gray-900">
+              {loading ? (
+                Array.from({ length: 10 }).map((_, i) => (
+                  <tr key={i} className="animate-pulse">
+                    {Array.from({ length: devMode ? 7 : 6 }).map((_, j) => (
+                      <td key={j} className="px-4 py-4"><div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-full" /></td>
+                    ))}
+                  </tr>
+                ))
+              ) : filteredData.length === 0 && !error ? (
+                <tr>
+                  <td colSpan={devMode ? 7 : 6} className="px-4 py-24 text-center">
+                    <div className="flex flex-col items-center justify-center">
+                      <div className="bg-slate-50 dark:bg-slate-900/50 w-16 h-16 flex items-center justify-center rounded-full mb-4">
+                        <ScrollText className="size-8 text-slate-600 dark:text-slate-300" />
+                      </div>
+                      <h3 className="text-base font-bold text-slate-700 dark:text-slate-300 mb-1">No activities found</h3>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">Try adjusting your search or filters to find what you're looking for.</p>
+                      {(searchQuery || actionFilter !== 'all' || resourceFilter) && (
+                        <Button variant="outline" onClick={() => { setSearchQuery(''); setActionFilter('all'); setResourceFilter(''); }} className="mt-4 bg-white dark:bg-gray-900">
+                          Clear Filters
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filteredData.map((row) => <ActivityLogRow key={row._id} row={row} devMode={devMode} />)
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {totalPages > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+            <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Page {page} of {totalPages}</span>
+              <span className="text-slate-600 dark:text-slate-300">|</span>
+              <span>{total} total records</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Select value={String(limit)} onValueChange={v => { setLimit(Number(v)); setPage(1); }}>
+                <SelectTrigger className="w-[110px] h-9 text-xs bg-white dark:bg-gray-900 border-slate-200 dark:border-slate-700">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[10, 25, 50, 100].map(s => <SelectItem key={s} value={String(s)}>{s} / page</SelectItem>)}
+                </SelectContent>
+              </Select>
               <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1 || loading}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="bg-background"
-                >
+                <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))} className="h-9 bg-white dark:bg-gray-900">
                   Previous
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages || loading}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="bg-background"
-                >
+                <Button variant="outline" size="sm" disabled={page >= totalPages || loading} onClick={() => setPage((p) => p + 1)} className="h-9 bg-white dark:bg-gray-900">
                   Next
                 </Button>
               </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
+
+

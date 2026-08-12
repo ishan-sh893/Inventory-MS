@@ -14,6 +14,7 @@ interface AuthContextType {
   token: string | null;
   user: User | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   authVersion: number;
   login: (accessToken: string, options?: { user?: User }) => void;
   logout: () => Promise<void>;
@@ -25,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(getTokenFromStore());
   const [user, setUser] = useState<User | null>(null);
   const [authVersion, setAuthVersion] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
 
   // On mount, attempt to refresh access token from httpOnly refresh cookie.
   useEffect(() => {
@@ -40,6 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(prof);
       } catch (err) {
         // no-op; user not logged in or refresh failed
+      } finally {
+        if (mounted) setIsLoading(false);
       }
     };
     init();
@@ -69,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, isAuthenticated: !!token, authVersion, login, logout }}>
+    <AuthContext.Provider value={{ token, user, isAuthenticated: !!token, isLoading, authVersion, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

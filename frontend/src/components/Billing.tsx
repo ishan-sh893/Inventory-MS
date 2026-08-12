@@ -63,7 +63,7 @@ export const Billing: React.FC = () => {
     {
       name: 'Free',
       price: 0,
-      icon: <Zap className="w-8 h-8 text-gray-500" />,
+      icon: <Zap className="w-8 h-8 text-gray-500 dark:text-slate-400" />,
       features: ['Basic Inventory', 'Up to 50 Products', 'Community Support'],
       active: currentPlan?.plan === 'Free',
       color: 'gray'
@@ -71,7 +71,7 @@ export const Billing: React.FC = () => {
     {
       name: 'Pro',
       price: 1500, // Rs. 1500
-      icon: <Crown className="w-8 h-8 text-indigo-500" />,
+      icon: <Crown className="w-8 h-8 text-indigo-500 dark:text-indigo-400" />,
       features: ['Unlimited Products', 'Advanced Reporting', 'Priority Support', 'Export CSV'],
       active: currentPlan?.plan === 'Pro',
       color: 'indigo',
@@ -80,7 +80,7 @@ export const Billing: React.FC = () => {
     {
       name: 'Business',
       price: 3000, // Rs. 3000
-      icon: <Building2 className="w-8 h-8 text-purple-500" />,
+      icon: <Building2 className="w-8 h-8 text-purple-500 dark:text-purple-400" />,
       features: ['All Pro Features', 'Multi-user Access', 'API Access', 'Dedicated Account Manager', 'Custom Reports'],
       active: currentPlan?.plan === 'Business',
       color: 'purple'
@@ -91,8 +91,8 @@ export const Billing: React.FC = () => {
     return (
       <div className="p-8 flex items-center justify-center min-h-[50vh]">
         <div className="flex flex-col items-center space-y-3">
-          <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
-          <p className="text-gray-500">Loading subscription details...</p>
+          <Loader2 className="w-8 h-8 text-indigo-600 dark:text-indigo-400 animate-spin" />
+          <p className="text-gray-500 dark:text-slate-400">Loading subscription details...</p>
         </div>
       </div>
     );
@@ -102,39 +102,39 @@ export const Billing: React.FC = () => {
     <div className="max-w-6xl mx-auto p-6">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center">
-          <CreditCard className="w-8 h-8 mr-3 text-indigo-600" />
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center">
+          <CreditCard className="w-8 h-8 mr-3 text-indigo-600 dark:text-indigo-400" />
           Billing & Subscription
         </h1>
-        <p className="mt-2 text-gray-600">Manage your current subscription and payment methods.</p>
+        <p className="mt-2 text-gray-600 dark:text-slate-400">Manage your current subscription and payment methods.</p>
       </div>
 
       {/* Current Plan Card */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
-        <h2 className="text-xl font-semibold mb-4 text-gray-800">Current Plan</h2>
+      <div className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
+        <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-slate-200">Current Plan</h2>
         {currentPlan ? (
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center p-4 bg-indigo-50 rounded-lg border border-indigo-100">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center p-4 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg border border-indigo-100 dark:border-indigo-800/50">
             <div>
               <div className="flex items-center space-x-2">
-                <span className="text-2xl font-bold text-indigo-700">{currentPlan.plan} Plan</span>
+                <span className="text-2xl font-bold text-indigo-700 dark:text-indigo-300">{currentPlan.plan} Plan</span>
                 {currentPlan.status === 'active' && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200">
                     Active
                   </span>
                 )}
                 {currentPlan.status === 'expired' && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200">
                     Expired
                   </span>
                 )}
               </div>
               {currentPlan.plan !== 'Free' && (
-                <p className="text-sm text-gray-600 mt-1">
-                  Valid until: <span className="font-medium text-gray-900">{new Date(currentPlan.endDate).toLocaleDateString()}</span>
+                <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
+                  Valid until: <span className="font-medium text-gray-900 dark:text-gray-100">{new Date(currentPlan.endDate).toLocaleDateString()}</span>
                 </p>
               )}
               {currentPlan.paymentMethod === 'khalti' && currentPlan.transactionId && (
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
                   Transaction ID: {currentPlan.transactionId}
                 </p>
               )}
@@ -162,22 +162,22 @@ export const Billing: React.FC = () => {
             )}
           </div>
         ) : (
-          <p className="text-gray-500 italic">No subscription record found.</p>
+          <p className="text-gray-500 dark:text-slate-400 italic">No subscription record found.</p>
         )}
       </div>
 
       {/* Upgrade Plans */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-center text-gray-900 mb-2">Upgrade Your Plan</h2>
-        <p className="text-center text-gray-600 mb-8">Choose the right plan for your business needs.</p>
+        <h2 className="text-2xl font-bold text-center text-gray-900 dark:text-gray-100 mb-2">Upgrade Your Plan</h2>
+        <p className="text-center text-gray-600 dark:text-slate-400 mb-8">Choose the right plan for your business needs.</p>
       </div>
 
       <div className="grid md:grid-cols-3 gap-8">
         {plans.map((plan) => (
           <div
             key={plan.name}
-            className={`bg-white rounded-2xl shadow-sm border p-8 flex flex-col relative ${
-              plan.active ? 'border-indigo-500 ring-2 ring-indigo-500 ring-opacity-50' : 'border-gray-200 hover:border-indigo-300'
+            className={`bg-white dark:bg-gray-900 rounded-2xl shadow-sm border p-8 flex flex-col relative ${
+              plan.active ? 'border-indigo-500 ring-2 ring-indigo-500 ring-opacity-50' : 'border-gray-200 dark:border-gray-700 hover:border-indigo-300'
             } transition-all duration-200`}
           >
             {plan.active && (
@@ -192,17 +192,17 @@ export const Billing: React.FC = () => {
             )}
 
             <div className="mb-4">{plan.icon}</div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">{plan.name}</h3>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">{plan.name}</h3>
             <div className="mb-6">
-              <span className="text-4xl font-extrabold text-gray-900">Rs. {plan.price}</span>
-              <span className="text-gray-500 font-medium">/month</span>
+              <span className="text-4xl font-extrabold text-gray-900 dark:text-gray-100">Rs. {plan.price}</span>
+              <span className="text-gray-500 dark:text-slate-400 font-medium">/month</span>
             </div>
 
             <ul className="mb-8 space-y-4 flex-1">
               {plan.features.map((feature, i) => (
                 <li key={i} className="flex items-start">
-                  <CheckCircle className="w-5 h-5 text-green-500 mr-3 shrink-0" />
-                  <span className="text-gray-700">{feature}</span>
+                  <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400 mr-3 shrink-0" />
+                  <span className="text-gray-700 dark:text-slate-300">{feature}</span>
                 </li>
               ))}
             </ul>
@@ -210,14 +210,14 @@ export const Billing: React.FC = () => {
             {plan.active ? (
               <button
                 disabled
-                className="w-full py-3 px-4 rounded-lg font-bold text-sm text-center bg-gray-100 text-gray-400 cursor-not-allowed"
+                className="w-full py-3 px-4 rounded-lg font-bold text-sm text-center bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-400 cursor-not-allowed"
               >
                 Current Plan
               </button>
             ) : plan.price === 0 ? (
               <button
                 disabled
-                className="w-full py-3 px-4 rounded-lg font-bold text-sm text-center bg-gray-100 text-gray-800 cursor-not-allowed"
+                className="w-full py-3 px-4 rounded-lg font-bold text-sm text-center bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200 cursor-not-allowed"
               >
                 Free Plan
               </button>
@@ -242,26 +242,27 @@ export const Billing: React.FC = () => {
       </div>
 
       {/* Test Mode Info */}
-      <div className="mt-10 bg-amber-50 border border-amber-200 rounded-xl p-5">
-        <h3 className="font-semibold text-amber-800 mb-2">🧪 Test Mode Active</h3>
-        <p className="text-sm text-amber-700 mb-2">
+      {/* <div className="mt-10 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-xl p-5">
+        <h3 className="font-semibold text-amber-800 dark:text-amber-200 mb-2">🧪 Test Mode Active</h3>
+        <p className="text-sm text-amber-700 dark:text-amber-300 mb-2">
           Khalti payments are running in sandbox mode. Use these test credentials:
         </p>
         <div className="grid sm:grid-cols-3 gap-3 text-sm">
-          <div className="bg-white rounded-lg p-3 border border-amber-100">
-            <span className="font-medium text-gray-700">Khalti ID:</span>
-            <span className="ml-2 font-mono text-gray-900">9800000000</span>
+          <div className="bg-white dark:bg-gray-900 rounded-lg p-3 border border-amber-100 dark:border-amber-800/50">
+            <span className="font-medium text-gray-700 dark:text-slate-300">Khalti ID:</span>
+            <span className="ml-2 font-mono text-gray-900 dark:text-gray-100">9800000000</span>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-amber-100">
-            <span className="font-medium text-gray-700">MPIN:</span>
-            <span className="ml-2 font-mono text-gray-900">1111</span>
+          <div className="bg-white dark:bg-gray-900 rounded-lg p-3 border border-amber-100 dark:border-amber-800/50">
+            <span className="font-medium text-gray-700 dark:text-slate-300">MPIN:</span>
+            <span className="ml-2 font-mono text-gray-900 dark:text-gray-100">1111</span>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-amber-100">
-            <span className="font-medium text-gray-700">OTP:</span>
-            <span className="ml-2 font-mono text-gray-900">987654</span>
+          <div className="bg-white dark:bg-gray-900 rounded-lg p-3 border border-amber-100 dark:border-amber-800/50">
+            <span className="font-medium text-gray-700 dark:text-slate-300">OTP:</span>
+            <span className="ml-2 font-mono text-gray-900 dark:text-gray-100">987654</span>
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 };
+

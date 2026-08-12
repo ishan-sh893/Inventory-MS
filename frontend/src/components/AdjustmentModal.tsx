@@ -87,15 +87,15 @@ export const AdjustmentModal: React.FC<AdjustmentModalProps> = ({ isOpen, onClos
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 required
-                className={isIncrease ? 'border-emerald-500 bg-emerald-50/30' : isDecrease ? 'border-rose-500 bg-rose-50/30' : ''}
+                className={isIncrease ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/50' : isDecrease ? 'border-rose-500 bg-rose-50 dark:bg-rose-900/50' : ''}
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                {isIncrease && <ArrowUpCircle className="w-4 h-4 text-emerald-500" />}
-                {isDecrease && <ArrowDownCircle className="w-4 h-4 text-rose-500" />}
+                {isIncrease && <ArrowUpCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />}
+                {isDecrease && <ArrowDownCircle className="w-4 h-4 text-rose-500 dark:text-rose-400" />}
               </div>
             </div>
             {isDecrease && Math.abs(qtyValue) > (product?.stockQuantity || 0) && (
-              <p className="text-[10px] text-rose-600 flex items-center gap-1 mt-1">
+              <p className="text-[10px] text-rose-600 dark:text-rose-400 flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3 h-3" /> Warning: This will result in negative stock.
               </p>
             )}

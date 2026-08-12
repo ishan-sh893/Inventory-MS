@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import axiosInstance from '../services/axios';
 import { downloadServerInventoryPdf } from '../lib/api';
 import { toast } from 'sonner';
 import { formatCurrency } from '../utils/formatCurrency';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import {
   ArrowDown,
   ArrowUp,
@@ -11,6 +13,8 @@ import {
   Search,
   Sigma,
   SlidersHorizontal,
+  Building2,
+  TrendingUp,
 } from 'lucide-react';
 
 type InventoryStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
@@ -78,7 +82,6 @@ function useAnimatedNumber(target: number, durationMs = 900) {
 import {
   Chart,
   ArcElement,
-  Tooltip,
   Legend,
   DoughnutController,
   CategoryScale,
@@ -309,6 +312,70 @@ export function InventoryReport() {
     setTimeout(() => window.print(), 50);
   };
 
+  // ---- Store Report Section ----
+  const [stores, setStores] = useState<any[]>([]);
+  const [selectedStoreId, setSelectedStoreId] = useState<string>('all');
+  const [storeReportData, setStoreReportData] = useState<any[]>([]);
+  const [storeReportLoading, setStoreReportLoading] = useState(false);
+
+  useEffect(() => {
+    if (user?.role === 'admin') {
+      axiosInstance
+        .get('/stores')
+        .then((res) => {
+          setStores(res.data || []);
+        })
+        .catch(() => {});
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user?.role !== 'admin') return;
+    const fetchStoreReport = async () => {
+      setStoreReportLoading(true);
+      try {
+        let storesToFetch: any[] = [];
+        if (selectedStoreId === 'all') {
+          storesToFetch = stores;
+        } else {
+          const found = stores.find((s: any) => s._id === selectedStoreId);
+          if (found) storesToFetch = [found];
+        }
+        const results = await Promise.all(
+          storesToFetch.map((store: any) =>
+            axiosInstance.get(`/stores/${store._id}/stats`).then((r) => ({
+              name: store.name,
+              revenue: r.data.totalRevenue || 0,
+              sales: r.data.totalSales || 0,
+              products: r.data.totalProducts || 0,
+            }))
+          )
+        );
+        setStoreReportData(results);
+      } catch {
+        setStoreReportData([]);
+      } finally {
+        setStoreReportLoading(false);
+      }
+    };
+    if (stores.length > 0) fetchStoreReport();
+  }, [selectedStoreId, stores, user]);
+
+  const exportStoreReportCSV = () => {
+    const headers = ['Store Name', 'Total Revenue', 'Total Sales', 'Total Products'];
+    const csvContent = [
+      headers.join(','),
+      ...storeReportData.map((row) => `"${row.name}",${row.revenue},${row.sales},${row.products}`),
+    ].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.setAttribute('download', 'store_report.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const sortIndicator = (key: typeof sortKey) => {
     if (sortKey !== key) return null;
     return sortDir === 'asc' ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />;
@@ -335,7 +402,7 @@ export function InventoryReport() {
     >
       <span>{label}</span>
       {sortIndicator(id)}
-      <span className="opacity-0 group-hover:opacity-100 text-slate-400 text-xs">↕</span>
+      <span className="opacity-0 group-hover:opacity-100 text-slate-500 dark:text-slate-400 text-xs">↕</span>
     </button>
   );
 
@@ -370,14 +437,14 @@ export function InventoryReport() {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-white">Inventory Report</h1>
-                  <p className="text-sm text-slate-400">{dateRangeLabel}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{dateRangeLabel}</p>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-center gap-3 bg-slate-900/40 border border-slate-800 rounded-xl px-3 py-2">
-                <SlidersHorizontal className="w-4 h-4 text-slate-400" />
+                <SlidersHorizontal className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                 <label className="sr-only" htmlFor="datePreset">
                   Date preset
                 </label>
@@ -405,10 +472,10 @@ export function InventoryReport() {
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
                   disabled={datePreset !== 'custom'}
-                  className="bg-transparent text-sm text-slate-200 disabled:text-slate-600 focus:outline-none"
+                  className="bg-transparent text-sm text-slate-200 disabled:text-slate-600 dark:text-slate-400 focus:outline-none"
                   aria-label="From date"
                 />
-                <span className="text-slate-500 text-xs">→</span>
+                <span className="text-slate-500 dark:text-slate-400 text-xs">→</span>
                 <label className="sr-only" htmlFor="toDate">
                   To date
                 </label>
@@ -418,7 +485,7 @@ export function InventoryReport() {
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
                   disabled={datePreset !== 'custom'}
-                  className="bg-transparent text-sm text-slate-200 disabled:text-slate-600 focus:outline-none"
+                  className="bg-transparent text-sm text-slate-200 disabled:text-slate-600 dark:text-slate-400 focus:outline-none"
                   aria-label="To date"
                 />
               </div>
@@ -459,44 +526,44 @@ export function InventoryReport() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 no-print">
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-amber-500/30 transition-colors">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-400">Total SKUs</p>
-                <Filter className="w-4 h-4 text-slate-500" />
+                <p className="text-xs text-slate-500 dark:text-slate-400">Total SKUs</p>
+                <Filter className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               </div>
               <div className="text-2xl font-bold text-white mt-2">
                 {Math.round(animatedTotalSkus).toString()}
               </div>
-              <p className="text-xs text-slate-500 mt-1">Tracked items in report window</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Tracked items in report window</p>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-amber-500/30 transition-colors">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-400">Total Stock Value</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Total Stock Value</p>
                 <Sigma className="w-4 h-4 text-amber-200" />
               </div>
               <div className="text-2xl font-bold text-white mt-2">{formatCurrency(animatedStockValue)}</div>
-              <p className="text-xs text-slate-500 mt-1">Unit cost × quantity on hand</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Unit cost × quantity on hand</p>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-amber-500/30 transition-colors">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-400">Low Stock Items</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Low Stock Items</p>
                 <span className="w-2 h-2 rounded-full" style={{ background: '#F59E0B' }} />
               </div>
               <div className="text-2xl font-bold text-white mt-2">
                 {Math.round(animatedLowStockItems).toString()}
               </div>
-              <p className="text-xs text-slate-500 mt-1">Qty ≤ reorder point</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Qty ≤ reorder point</p>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 hover:border-amber-500/30 transition-colors">
               <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-400">Out of Stock Items</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Out of Stock Items</p>
                 <span className="w-2 h-2 rounded-full" style={{ background: '#EF4444' }} />
               </div>
               <div className="text-2xl font-bold text-white mt-2">
                 {Math.round(animatedOutOfStockItems).toString()}
               </div>
-              <p className="text-xs text-slate-500 mt-1">Qty = 0</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Qty = 0</p>
             </div>
           </div>
 
@@ -505,13 +572,13 @@ export function InventoryReport() {
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 lg:col-span-2">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-sm font-bold text-white">Stock Distribution by Category</p>
-                <p className="text-xs text-slate-500">{filteredItems.length} items shown</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{filteredItems.length} items shown</p>
               </div>
               <div className="relative h-64">
                 <canvas ref={canvasRef} />
                 {!chartReady && (
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="text-slate-500 text-sm">Loading chart…</div>
+                    <div className="text-slate-500 dark:text-slate-400 text-sm">Loading chart…</div>
                   </div>
                 )}
               </div>
@@ -520,7 +587,7 @@ export function InventoryReport() {
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
               <div className="mb-3">
                 <p className="text-sm font-bold text-white">Low Stock Alerts</p>
-                <p className="text-xs text-slate-500">Needs reordering / immediate attention</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Needs reordering / immediate attention</p>
               </div>
 
               <div className="space-y-2">
@@ -539,19 +606,19 @@ export function InventoryReport() {
                       <div key={it.sku} className={`rounded-xl p-3 ${highlight} transition-colors`}>
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-xs text-slate-300 truncate">{it.sku}</p>
+                            <p className="text-xs text-slate-600 dark:text-slate-300 truncate">{it.sku}</p>
                             <p className="text-sm text-white truncate">{it.name}</p>
                           </div>
                           <span className={`px-2 py-1 rounded-lg text-xs border font-bold ${cls}`}>{statusLabel(it.status)}</span>
                         </div>
                                 <div className="mt-2 grid grid-cols-2 gap-2">
                                   <div>
-                                    <p className="text-xs text-slate-500">On hand</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">On hand</p>
                                     <p className={`text-sm font-bold ${it.status === 'out_of_stock' ? 'text-red-200' : it.status === 'low_stock' ? 'text-amber-200' : 'text-emerald-200'}`}>{it.qtyInStock} units</p>
                                   </div>
                                   <div>
-                                    <p className="text-xs text-slate-500">Reorder point</p>
-                                    <p className="text-sm text-slate-300 font-bold">{it.reorderPoint} units</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">Reorder point</p>
+                                    <p className="text-sm text-slate-600 dark:text-slate-300 font-bold">{it.reorderPoint} units</p>
                                   </div>
                                 </div>
                       </div>
@@ -566,7 +633,7 @@ export function InventoryReport() {
           <div className="no-print rounded-xl border border-slate-800 bg-slate-900/30 p-4 mb-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div className="flex items-center gap-3 bg-slate-950/30 border border-slate-800 rounded-xl px-3 py-2 w-full md:w-auto">
-                <Search className="w-4 h-4 text-slate-500" />
+                <Search className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                 <label className="sr-only" htmlFor="search">
                   Search inventory
                 </label>
@@ -575,7 +642,7 @@ export function InventoryReport() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search SKU or product name"
-                  className="w-full bg-transparent text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none"
+                  className="w-full bg-transparent text-sm text-slate-200 placeholder:text-slate-500 dark:text-slate-400 focus:outline-none"
                   aria-label="Search by SKU or product name"
                 />
               </div>
@@ -628,28 +695,28 @@ export function InventoryReport() {
               <table className="w-full text-xs sm:text-sm">
                 <thead className="bg-slate-900/60">
                   <tr className="border-b border-slate-800">
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="sku" label="SKU" />
                     </th>
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="name" label="Product Name" />
                     </th>
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="category" label="Category" />
                     </th>
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="qty" label="Qty in Stock" />
                     </th>
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="reorder" label="Reorder Point" />
                     </th>
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="unitCost" label="Unit Cost" />
                     </th>
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="totalValue" label="Total Value" />
                     </th>
-                    <th className="px-4 py-3 font-bold text-slate-300">
+                    <th className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300">
                       <HeaderCell id="status" label="Status" />
                     </th>
                   </tr>
@@ -667,15 +734,15 @@ export function InventoryReport() {
                       <tr
                         key={it.sku}
                         className={`border-b border-slate-800 transition-colors ${
-                          isCritical ? rowBg : 'hover:bg-white/5'
+                          isCritical ? rowBg : 'hover:bg-white dark:bg-gray-900/5'
                         }`}
                       >
                         <td className="px-4 py-3 font-bold text-slate-200">{it.sku}</td>
                         <td className="px-4 py-3 text-slate-200">{it.name}</td>
-                        <td className="px-4 py-3 text-slate-300">{it.category}</td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{it.category}</td>
                         <td className={`px-4 py-3 font-bold ${it.status === 'out_of_stock' ? 'text-red-200' : it.status === 'low_stock' ? 'text-amber-200' : 'text-emerald-200'}`}>{it.qtyInStock}</td>
-                        <td className="px-4 py-3 text-slate-300">{it.reorderPoint}</td>
-                        <td className="px-4 py-3 text-slate-300">{formatCurrency(it.unitCost)}</td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{it.reorderPoint}</td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{formatCurrency(it.unitCost)}</td>
                         <td className="px-4 py-3 font-bold text-white">{formatCurrency(it.totalValue)}</td>
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2 py-1 rounded-lg border font-bold text-xs ${statusBadgeClasses(it.status)}`}>
@@ -687,7 +754,7 @@ export function InventoryReport() {
                   })}
                   {filteredItems.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-6 py-10 text-center text-slate-400">
+                      <td colSpan={8} className="px-6 py-10 text-center text-slate-500 dark:text-slate-400">
                         No inventory items match the current filters.
                       </td>
                     </tr>
@@ -697,16 +764,126 @@ export function InventoryReport() {
             </div>
           </div>
 
-          <div className="no-print mt-4 text-xs text-slate-500 flex items-center justify-between gap-3">
+          <div className="no-print mt-4 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-3">
             <p>
               Showing <span className="text-slate-200 font-bold">{filteredItems.length}</span> of{' '}
               <span className="text-slate-200 font-bold">{enrichedItems.length}</span> SKUs.
             </p>
-            <p className="text-slate-500">Critical thresholds: Qty ≤ Reorder Point (Low) / Qty = 0 (Out)</p>
+            <p className="text-slate-500 dark:text-slate-400">Critical thresholds: Qty ≤ Reorder Point (Low) / Qty = 0 (Out)</p>
           </div>
         </div>
       </div>
+      {user?.role === 'admin' && (
+        <div className="mt-10 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-indigo-500/15">
+                <TrendingUp className="w-5 h-5 text-indigo-500" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-foreground">Store Reports</h2>
+                <p className="text-sm text-muted-foreground">Performance data across branches</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <select
+                value={selectedStoreId}
+                onChange={(e) => setSelectedStoreId(e.target.value)}
+                className="text-sm border border-border rounded-lg px-3 py-2 bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 min-w-[180px]"
+              >
+                <option value="all">All Stores</option>
+                {stores.map((s: any) => (
+                  <option key={s._id} value={s._id}>{s.name}</option>
+                ))}
+              </select>
+              <button
+                onClick={exportStoreReportCSV}
+                className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg border border-border bg-card hover:bg-muted transition-colors"
+              >
+                <Download className="w-4 h-4" /> Export CSV
+              </button>
+            </div>
+          </div>
+
+          {storeReportLoading ? (
+            <div className="p-8 text-center text-muted-foreground">Loading store report...</div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+                  <h3 className="text-base font-bold text-foreground mb-4">Revenue per Store</h3>
+                  <div className="h-[260px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={storeReportData} margin={{ top: 5, right: 20, bottom: 25, left: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
+                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} dy={10} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={(v) => `$${v}`} />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#f8fafc' }}
+                          formatter={(value: number) => [formatCurrency(value), 'Revenue']}
+                        />
+                        <Bar dataKey="revenue" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+                <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+                  <h3 className="text-base font-bold text-foreground mb-4">Sales Volume per Store</h3>
+                  <div className="h-[260px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={storeReportData} margin={{ top: 5, right: 20, bottom: 25, left: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
+                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} dy={10} />
+                        <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                        <Tooltip
+                          contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#f8fafc' }}
+                        />
+                        <Bar dataKey="sales" fill="#10b981" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+                <div className="p-5 border-b border-border bg-muted/20">
+                  <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-primary" />
+                    {selectedStoreId === 'all' ? 'All Stores — Detailed Performance' : `${storeReportData[0]?.name || ''} — Detailed Performance`}
+                  </h3>
+                </div>
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-muted text-muted-foreground">
+                    <tr>
+                      <th className="px-6 py-3 font-medium">Store Name</th>
+                      <th className="px-6 py-3 font-medium text-right">Total Products</th>
+                      <th className="px-6 py-3 font-medium text-right">Sales Count</th>
+                      <th className="px-6 py-3 font-medium text-right">Total Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {storeReportData.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-muted/40 transition-colors">
+                        <td className="px-6 py-4 font-medium text-foreground">{row.name}</td>
+                        <td className="px-6 py-4 text-right text-muted-foreground">{row.products}</td>
+                        <td className="px-6 py-4 text-right text-muted-foreground">{row.sales}</td>
+                        <td className="px-6 py-4 text-right font-bold text-foreground">{formatCurrency(row.revenue)}</td>
+                      </tr>
+                    ))}
+                    {storeReportData.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-10 text-center text-muted-foreground text-sm">No report data available.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
+
 

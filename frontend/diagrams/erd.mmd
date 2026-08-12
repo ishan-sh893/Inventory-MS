@@ -1,0 +1,63 @@
+erDiagram
+  CATEGORY {
+    string _id PK
+    string name
+  }
+  PRODUCT {
+    string _id PK
+    string name
+    string sku
+    decimal price
+    string category_id FK
+  }
+  STORE {
+    string _id PK
+    string name
+    string location
+  }
+  INVENTORY_BALANCE {
+    string _id PK
+    string product_id FK
+    string store_id FK
+    integer stockQuantity
+    date updatedAt
+  }
+  SALE {
+    string _id PK
+    date saleDate
+    decimal totalAmount
+    string customerId
+  }
+  SALE_ITEM {
+    string _id PK
+    string sale_id FK
+    string product_id FK
+    integer quantity
+    decimal unitPrice
+  }
+  PURCHASE {
+    string _id PK
+    date purchaseDate
+    decimal totalAmount
+    string supplier_id FK
+  }
+  PURCHASE_ITEM {
+    string _id PK
+    string purchase_id FK
+    string product_id FK
+    integer quantity
+    decimal unitPrice
+  }
+  SUPPLIER {
+    string _id PK
+    string name
+  }
+
+  CATEGORY ||--o{ PRODUCT : "has"
+  PRODUCT ||--o{ INVENTORY_BALANCE : "stocked_in"
+  STORE ||--o{ INVENTORY_BALANCE : "holds"
+  SALE ||--o{ SALE_ITEM : "contains"
+  PRODUCT ||--o{ SALE_ITEM : "is_reference_for"
+  PURCHASE ||--o{ PURCHASE_ITEM : "contains"
+  SUPPLIER ||--o{ PURCHASE : "supplies"
+  PRODUCT ||--o{ PURCHASE_ITEM : "is_reference_for"

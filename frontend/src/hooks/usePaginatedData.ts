@@ -5,7 +5,14 @@ export function usePaginatedData<T>(fetcher: (page: number, limit: number, searc
     const [data, setData] = useState<T[]>([]);
     const [total, setTotal] = useState(0);
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
+    const [limit, setLimitState] = useState(() => {
+        const saved = localStorage.getItem('app_pagination_limit');
+        return saved ? parseInt(saved, 10) : 10;
+    });
+    const setLimit = (newLimit: number) => {
+        setLimitState(newLimit);
+        localStorage.setItem('app_pagination_limit', newLimit.toString());
+    };
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -19,7 +26,7 @@ export function usePaginatedData<T>(fetcher: (page: number, limit: number, searc
         try {
             const res = await fetcher(page, limit, search);
             setData(res.data || res);
-            setTotal(res.total || res.length || 0);
+            setTotal(res.totalRecords ?? res.total ?? res.length ?? 0);
         } catch (err: any) {
             setError(err.message || 'Failed to fetch data');
         } finally {

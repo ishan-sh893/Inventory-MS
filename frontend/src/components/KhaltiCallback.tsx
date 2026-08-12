@@ -93,33 +93,33 @@ export const KhaltiCallback: React.FC = () => {
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-gray-100 p-8 text-center">
+      <div className="max-w-md w-full bg-white dark:bg-gray-900 rounded-2xl shadow-lg border border-gray-100 p-8 text-center">
         {/* Status Icon */}
         <div className="mb-6">
           {status === 'loading' && (
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-indigo-50">
-              <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-indigo-50 dark:bg-indigo-900/30">
+              <Loader2 className="w-10 h-10 text-indigo-600 dark:text-indigo-400 animate-spin" />
             </div>
           )}
           {status === 'success' && (
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-50">
-              <CheckCircle className="w-10 h-10 text-green-600" />
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-50 dark:bg-green-900/30">
+              <CheckCircle className="w-10 h-10 text-green-600 dark:text-green-400" />
             </div>
           )}
           {status === 'failed' && (
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-red-50">
-              <XCircle className="w-10 h-10 text-red-600" />
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-red-50 dark:bg-red-900/30">
+              <XCircle className="w-10 h-10 text-red-600 dark:text-red-400" />
             </div>
           )}
           {status === 'canceled' && (
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-yellow-50">
-              <AlertCircle className="w-10 h-10 text-yellow-600" />
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-yellow-50 dark:bg-yellow-900/30">
+              <AlertCircle className="w-10 h-10 text-yellow-600 dark:text-yellow-400" />
             </div>
           )}
         </div>
 
         {/* Status Title */}
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
           {status === 'loading' && 'Processing Payment...'}
           {status === 'success' && 'Payment Successful!'}
           {status === 'failed' && 'Payment Failed'}
@@ -127,29 +127,29 @@ export const KhaltiCallback: React.FC = () => {
         </h2>
 
         {/* Message */}
-        <p className="text-gray-600 mb-6">{message}</p>
+        <p className="text-gray-600 dark:text-slate-400 mb-6">{message}</p>
 
         {/* Subscription Details on Success */}
         {status === 'success' && subscriptionDetails && (
-          <div className="bg-green-50 border border-green-100 rounded-xl p-4 mb-6 text-left">
+          <div className="bg-green-50 dark:bg-green-900/30 border border-green-100 dark:border-green-800/50 rounded-xl p-4 mb-6 text-left">
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600">Plan:</span>
-                <span className="text-sm font-semibold text-gray-900">{subscriptionDetails.plan}</span>
+                <span className="text-sm text-gray-600 dark:text-slate-400">Plan:</span>
+                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{subscriptionDetails.plan}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600">Status:</span>
-                <span className="text-sm font-semibold text-green-700 capitalize">{subscriptionDetails.status}</span>
+                <span className="text-sm text-gray-600 dark:text-slate-400">Status:</span>
+                <span className="text-sm font-semibold text-green-700 dark:text-green-300 capitalize">{subscriptionDetails.status}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600">Valid Until:</span>
-                <span className="text-sm font-semibold text-gray-900">
+                <span className="text-sm text-gray-600 dark:text-slate-400">Valid Until:</span>
+                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                   {new Date(subscriptionDetails.endDate).toLocaleDateString()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-gray-600">Amount:</span>
-                <span className="text-sm font-semibold text-gray-900">Rs. {subscriptionDetails.amount}</span>
+                <span className="text-sm text-gray-600 dark:text-slate-400">Amount:</span>
+                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Rs. {subscriptionDetails.amount}</span>
               </div>
             </div>
           </div>
@@ -168,3 +168,4 @@ export const KhaltiCallback: React.FC = () => {
 };
 
 export default KhaltiCallback;
+

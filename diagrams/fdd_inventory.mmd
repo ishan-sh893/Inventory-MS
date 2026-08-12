@@ -1,0 +1,89 @@
+%% Inventory Management Feature Decomposition Diagram (FDD)
+%% Three-column artefact-style diagram focused on Inventory Management
+
+flowchart TB
+  %% Title
+  title[Inventory Management\nFunctional Decomposition Diagram]:::title
+
+  %% Artefact headers (top row)
+  subgraph toprow[ ]
+    direction LR
+    A1([Artefact 1:\nProduct & Item Master Data]):::arte
+    A2([Artefact 2:\nStock Operations & Transactions]):::arte
+    A3([Artefact 3:\nReporting, Alerts & Integrations]):::arte
+  end
+
+  %% Column 1 items (stacked boxes)
+  subgraph col1[ ]
+    direction TB
+    c1_1((Product Catalog: Create / Update / SKU / Barcode)):::item
+    c1_2((Categories & Attributes)):::item
+    c1_3((Suppliers & Procurement Info)):::item
+    c1_4((Pricing & Costing)):::item
+    c1_5((Product Images & Metadata)):::item
+  end
+
+  %% Column 2 items
+  subgraph col2[ ]
+    direction TB
+    c2_1((Receiving: Purchase Orders, GRNs)):::item
+    c2_2((Stock Adjustments: Manual, Audits)):::item
+    c2_3((Transfers: Location/Warehouse Moves)):::item
+    c2_4((Sales/Returns Processing: Decrements/Increments)):::item
+    c2_5((Reservations & Allocations)):::item
+    c2_6((Inventory Reconciliation & Backfills)):::item
+    c2_7((Batch & Lot Tracking)):::item
+  end
+
+  %% Column 3 items
+  subgraph col3[ ]
+    direction TB
+    c3_1((Dashboard: Stock Levels, Alerts)):::item
+    c3_2((Reports: Turnover, Valuation, Shrinkage)):::item
+    c3_3((Reorder Rules & Auto-Replenish)):::item
+    c3_4((Notifications: Low Stock, Expiry)):::item
+    c3_5((Integrations: POS, Accounting, Suppliers)):::item
+    c3_6((APIs & Webhooks)):::item
+  end
+
+  %% Connect title to artefacts
+  title --> A1
+  title --> A2
+  title --> A3
+
+  %% Connect artefacts to their column items
+  A1 --> c1_1
+  A1 --> c1_2
+  A1 --> c1_3
+  A1 --> c1_4
+  A1 --> c1_5
+
+  A2 --> c2_1
+  A2 --> c2_2
+  A2 --> c2_3
+  A2 --> c2_4
+  A2 --> c2_5
+  A2 --> c2_6
+  A2 --> c2_7
+
+  A3 --> c3_1
+  A3 --> c3_2
+  A3 --> c3_3
+  A3 --> c3_4
+  A3 --> c3_5
+  A3 --> c3_6
+
+  %% Example flows
+  c2_1 --> c2_4
+  c2_2 --> c3_2
+  c2_5 --> c3_3
+  c2_6 --> c3_2
+  c1_3 --> c2_1
+  c1_1 --> c2_5
+
+  %% Styling
+  classDef title fill:#ffffff,stroke:#000,stroke-width:1px,rx:12,ry:12,font-weight:bold
+  classDef arte fill:#ffffff,stroke:#000,stroke-width:1px,rx:14,ry:14
+  classDef item fill:#f6fff6,stroke:#148f77,stroke-width:1px,rx:8,ry:8
+
+  class title,A1,A2,A3,c1_1,c1_2,c1_3,c1_4,c1_5,c2_1,c2_2,c2_3,c2_4,c2_5,c2_6,c2_7,c3_1,c3_2,c3_3,c3_4,c3_5,c3_6 title,arte,item
